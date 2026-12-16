@@ -1,0 +1,5 @@
+.dev-team/
+.build/
+build/
+.claude/
+*.app
