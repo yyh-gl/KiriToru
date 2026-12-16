@@ -42,18 +42,53 @@ private final class OverlayWindow: NSWindow {
     override var canBecomeKey: Bool { true }
 }
 
+/// The captured screen is a static layer; dragging only moves the dimming path, the border and the size label,
+/// so no mouse event redraws the full-screen image.
 private final class OverlayView: NSView {
+    private static let dimmingOpacity: Float = 0.45
+    private static let labelFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+    private static let labelGap: CGFloat = 6
+
     var onFinish: ((CGRect?) -> Void)?
 
-    private let image: NSImage
     private let scale: CGFloat
     private var anchor: CGPoint?
     private var current: CGPoint?
 
+    private let dimmingLayer = CAShapeLayer()
+    private let borderLayer = CAShapeLayer()
+    private let labelLayer = CATextLayer()
+
     init(frame: CGRect, capture: CGImage, scale: CGFloat) {
-        image = NSImage(cgImage: capture, size: frame.size)
         self.scale = scale
         super.init(frame: frame)
+        wantsLayer = true
+
+        let background = CALayer()
+        background.frame = bounds
+        background.contents = capture
+        background.contentsGravity = .resize
+
+        dimmingLayer.frame = bounds
+        dimmingLayer.fillRule = .evenOdd
+        dimmingLayer.fillColor = NSColor.black.cgColor
+        dimmingLayer.opacity = Self.dimmingOpacity
+
+        borderLayer.frame = bounds
+        borderLayer.fillColor = nil
+        borderLayer.strokeColor = NSColor.white.cgColor
+        borderLayer.lineWidth = 1
+
+        labelLayer.font = Self.labelFont
+        labelLayer.fontSize = Self.labelFont.pointSize
+        labelLayer.foregroundColor = NSColor.white.cgColor
+        labelLayer.backgroundColor = NSColor.black.withAlphaComponent(0.7).cgColor
+        labelLayer.cornerRadius = 4
+        labelLayer.alignmentMode = .center
+        labelLayer.contentsScale = scale
+
+        [background, dimmingLayer, borderLayer, labelLayer].forEach { layer?.addSublayer($0) }
+        updateSelectionLayers()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -69,39 +104,37 @@ private final class OverlayView: NSView {
         return Selection.rect(from: anchor, to: current)
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        image.draw(in: bounds)
+    private func updateSelectionLayers() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
 
-        let dimming = NSBezierPath(rect: bounds)
-        if let selection { dimming.append(NSBezierPath(rect: selection)) }
-        dimming.windingRule = .evenOdd
-        NSColor.black.withAlphaComponent(0.45).setFill()
-        dimming.fill()
-
-        guard let selection else { return }
-        NSColor.white.setStroke()
-        let border = NSBezierPath(rect: selection)
-        border.lineWidth = 1
-        border.stroke()
-        drawSizeLabel(for: selection)
+        let dimming = CGMutablePath()
+        dimming.addRect(bounds)
+        guard let selection else {
+            dimmingLayer.path = dimming
+            borderLayer.isHidden = true
+            labelLayer.isHidden = true
+            return
+        }
+        dimming.addRect(selection)
+        dimmingLayer.path = dimming
+        borderLayer.path = CGPath(rect: selection, transform: nil)
+        borderLayer.isHidden = false
+        placeSizeLabel(for: selection)
     }
 
-    private func drawSizeLabel(for selection: CGRect) {
-        let text = "\(Int(selection.width * scale)) × \(Int(selection.height * scale))" as NSString
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: NSColor.white,
-        ]
-        let size = text.size(withAttributes: attributes)
-        let padding: CGFloat = 5
+    private func placeSizeLabel(for selection: CGRect) {
+        let text = "\(Int(selection.width * scale)) × \(Int(selection.height * scale))"
+        let textSize = (text as NSString).size(withAttributes: [.font: Self.labelFont])
         var box = CGRect(
-            x: selection.minX, y: selection.maxY + 6,
-            width: size.width + padding * 2, height: size.height + padding)
-        if box.maxY > bounds.maxY { box.origin.y = selection.maxY - box.height - 6 }
+            x: selection.minX, y: selection.maxY + Self.labelGap,
+            width: ceil(textSize.width) + 12, height: ceil(textSize.height) + 2)
+        if box.maxY > bounds.maxY { box.origin.y = selection.maxY - box.height - Self.labelGap }
         box.origin.x = min(box.origin.x, bounds.maxX - box.width)
-        NSColor.black.withAlphaComponent(0.7).setFill()
-        NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
-        text.draw(at: CGPoint(x: box.minX + padding, y: box.minY + padding / 2), withAttributes: attributes)
+        labelLayer.string = text
+        labelLayer.frame = box
+        labelLayer.isHidden = false
     }
 
     private func location(of event: NSEvent) -> CGPoint {
@@ -111,23 +144,22 @@ private final class OverlayView: NSView {
     override func mouseDown(with event: NSEvent) {
         anchor = location(of: event)
         current = anchor
-        needsDisplay = true
+        updateSelectionLayers()
     }
 
     override func mouseDragged(with event: NSEvent) {
         current = location(of: event)
-        needsDisplay = true
+        updateSelectionLayers()
     }
 
     override func mouseUp(with event: NSEvent) {
         current = location(of: event)
-        defer {
-            anchor = nil
-            current = nil
-            needsDisplay = true
-        }
-        guard let selection, Selection.isCapturable(selection) else { return }
-        onFinish?(selection)
+        let finished = selection
+        anchor = nil
+        current = nil
+        updateSelectionLayers()
+        guard let finished, Selection.isCapturable(finished) else { return }
+        onFinish?(finished)
     }
 
     override func rightMouseDown(with event: NSEvent) {
