@@ -88,18 +88,19 @@ import Testing
     }
 
     @Test func arrowHasAShaftAndAFilledHeadAtItsEnd() {
-        let pixels = render(.arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 90, y: 50)))
+        // 矢じりの長さは 48（線幅4の12倍）なので、軸と矢じりが分かれるよう長い矢印にする
+        let pixels = render(.arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 190, y: 50)), width: 200)
 
         #expect(pixels[12, 50].isRed)
         #expect(pixels[50, 50].isRed)
         // 軸の太さ（±2）より外側で、矢じりの内側
-        #expect(pixels[78, 53].isRed)
-        #expect(pixels[78, 46].isRed)
+        #expect(pixels[170, 57].isRed)
+        #expect(pixels[170, 43].isRed)
         // 始点側には矢じりが無い
         #expect(pixels[20, 55].isWhite)
         #expect(pixels[50, 60].isWhite)
         #expect(pixels[5, 50].isWhite)
-        #expect(pixels[96, 50].isWhite)
+        #expect(pixels[196, 50].isWhite)
     }
 
     @Test func arrowShaftTapersFromAThinTailToAThickerNeck() {
