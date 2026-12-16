@@ -1,0 +1,38 @@
+import CoreGraphics
+import Foundation
+
+public struct RGBA: Equatable, Sendable {
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+    public var alpha: Double
+
+    public init(red: Double, green: Double, blue: Double, alpha: Double = 1) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.alpha = alpha
+    }
+
+    public static let red = RGBA(red: 1, green: 0.2, blue: 0.2)
+}
+
+public struct Style: Equatable, Sendable {
+    public var color: RGBA
+    public var lineWidth: CGFloat
+    public var fontSize: CGFloat
+
+    public init(color: RGBA, lineWidth: CGFloat, fontSize: CGFloat) {
+        self.color = color
+        self.lineWidth = lineWidth
+        self.fontSize = fontSize
+    }
+
+    public static let `default` = Style(color: .red, lineWidth: 4, fontSize: 28)
+}
+
+public struct Annotation: Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public var shape: Shape
+    public var style: Style
+}
