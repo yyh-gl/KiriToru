@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var editors: [EditorWindowController] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setUpEditMenu()
         setUpStatusItem()
         registerHotKeys()
     }
@@ -17,6 +18,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: Menu bar and hot keys
+
+    /// The app has no menu bar of its own, but text fields still need an Edit menu for ⌘C/⌘V/⌘A to work.
+    private func setUpEditMenu() {
+        let edit = NSMenu(title: "編集")
+        edit.addItem(withTitle: "カット", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "コピー", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "ペースト", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "すべてを選択", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        let editItem = NSMenuItem()
+        editItem.submenu = edit
+        let mainMenu = NSMenu()
+        mainMenu.addItem(editItem)
+        NSApp.mainMenu = mainMenu
+    }
 
     private func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

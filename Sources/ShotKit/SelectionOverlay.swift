@@ -21,7 +21,10 @@ enum SelectionOverlay {
         overlay.contentView = view
         overlay.setFrame(screen.frame, display: true)
 
-        view.onFinish = { selection in
+        view.onFinish = { [unowned view] selection in
+            // The view holds this closure and the closure captures the window that holds the view;
+            // dropping the closure breaks that cycle so the full-screen capture is released.
+            view.onFinish = nil
             overlay.orderOut(nil)
             window = nil
             guard let selection else { return completion(nil) }
