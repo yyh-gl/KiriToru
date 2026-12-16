@@ -17,6 +17,36 @@ import Testing
         #expect(rendered?.height == 123)
     }
 
+    private var annotation: Annotation {
+        Annotation(shape: .rectangle(CGRect(x: 1, y: 1, width: 20, height: 20)), style: .default)
+    }
+
+    @Test func renderingKeepsTheColorSpaceOfTheSourceImage() {
+        let p3 = CGColorSpace(name: CGColorSpace.displayP3)!
+        let base = TestImages.solid(width: 40, height: 40, space: p3)
+
+        let rendered = AnnotationRenderer.render(base, annotations: [annotation])
+
+        #expect(rendered?.colorSpace?.name == p3.name)
+    }
+
+    @Test func renderingKeepsTheBitDepthOfTheSourceImage() {
+        let base = TestImages.solid(width: 40, height: 40, bitsPerComponent: 16)
+
+        let rendered = AnnotationRenderer.render(base, annotations: [annotation])
+
+        #expect(rendered?.bitsPerComponent == 16)
+    }
+
+    @Test func renderingFallsBackToSRGBWhenTheSourceIsNotRGB() {
+        let gray = TestImages.solid(width: 40, height: 40, space: CGColorSpaceCreateDeviceGray())
+
+        let rendered = AnnotationRenderer.render(gray, annotations: [annotation])
+
+        #expect(rendered?.width == 40)
+        #expect(rendered?.colorSpace?.name == CGColorSpace(name: CGColorSpace.sRGB)!.name)
+    }
+
     @Test func pngDataRoundTripsSizeAndPixels() throws {
         let red = Pixel(red: 1, green: 0, blue: 0, alpha: 1)
         let image = TestImages.solid(width: 40, height: 30, color: red)

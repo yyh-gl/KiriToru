@@ -44,10 +44,14 @@ struct PixelBuffer {
 enum TestImages {
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
 
-    static func solid(width: Int, height: Int, color: Pixel = .white) -> CGImage {
+    static func solid(
+        width: Int, height: Int, color: Pixel = .white,
+        space: CGColorSpace = colorSpace, bitsPerComponent: Int = 8
+    ) -> CGImage {
+        let alpha = space.model == .rgb ? CGImageAlphaInfo.premultipliedLast : CGImageAlphaInfo.none
         let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            data: nil, width: width, height: height, bitsPerComponent: bitsPerComponent, bytesPerRow: 0,
+            space: space, bitmapInfo: alpha.rawValue)!
         context.setFillColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         return context.makeImage()!
