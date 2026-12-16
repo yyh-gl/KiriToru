@@ -16,6 +16,12 @@ import Testing
         #expect(shape == .ellipse(CGRect(x: 10, y: 20, width: 100, height: 50)))
     }
 
+    @Test func textToolCreatesNoShapeByDragging() {
+        let shape = Shape.make(tool: .text, from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 70))
+
+        #expect(shape == nil)
+    }
+
     @Test func arrowToolDragKeepsDirectionFromStartToEnd() {
         let shape = Shape.make(tool: .arrow, from: CGPoint(x: 110, y: 70), to: CGPoint(x: 10, y: 20))
 

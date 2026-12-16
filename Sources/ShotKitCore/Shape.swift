@@ -10,12 +10,14 @@ public enum Shape: Equatable, Sendable {
     case ellipse(CGRect)
     case text(origin: CGPoint, string: String)
 
-    public static func make(tool: Tool, from start: CGPoint, to end: CGPoint) -> Shape {
+    /// The shape a drag from `start` to `end` draws with `tool`. Text isn't dragged out: it is typed
+    /// into a field placed at a click, so the text tool yields nil.
+    public static func make(tool: Tool, from start: CGPoint, to end: CGPoint) -> Shape? {
         switch tool {
         case .arrow: .arrow(start: start, end: end)
         case .rectangle: .rectangle(Selection.rect(from: start, to: end))
         case .ellipse: .ellipse(Selection.rect(from: start, to: end))
-        case .text: .text(origin: start, string: "")
+        case .text: nil
         }
     }
 
