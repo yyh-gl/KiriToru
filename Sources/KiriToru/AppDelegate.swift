@@ -37,7 +37,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "KiriToru")
+        if let bundledImage = Bundle.main.image(forResource: "MenuBarIcon") {
+            // The bundled icon is pre-rendered in white ink, so it should not be re-tinted as a template.
+            bundledImage.isTemplate = false
+            bundledImage.accessibilityDescription = "KiriToru"
+            item.button?.image = bundledImage
+        } else {
+            let fallbackImage = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "KiriToru")
+            fallbackImage?.isTemplate = true
+            item.button?.image = fallbackImage
+        }
 
         let menu = NSMenu()
         menu.addItem(menuItem("範囲を撮影", #selector(captureArea), key: "4"))
