@@ -17,7 +17,9 @@ final class CanvasView: NSView, NSTextFieldDelegate {
             needsDisplay = true
         }
     }
-    var style = Style.default
+    var style = Style.default {
+        didSet { applyStyleToNewText() }
+    }
 
     var onCopy: (() -> Void)?
     var onSave: (() -> Void)?
@@ -49,14 +51,16 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         return AnnotationRenderer.render(baseImage, annotations: document.annotations)
     }
 
+    /// Text that is still being typed isn't part of the history yet, so Undo/Redo only drops it
+    /// instead of committing it and then undoing that fresh entry.
     func undo() {
-        commitText()
+        guard textField == nil else { return cancelText() }
         document.undo()
         needsDisplay = true
     }
 
     func redo() {
-        commitText()
+        guard textField == nil else { return cancelText() }
         document.redo()
         needsDisplay = true
     }
@@ -98,7 +102,13 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         context.scaleBy(x: mapping.scale, y: mapping.scale)
         var visible = document.annotations.filter { $0.id != editingID }
         if let draft { visible.append(Annotation(shape: draft, style: style)) }
+
+        // What is outside the image is not exported, so don't preview it either.
+        context.saveGState()
+        context.clip(to: CGRect(origin: .zero, size: mapping.imageSize))
         AnnotationRenderer.draw(visible, in: context)
+        context.restoreGState()
+
         drawSelectionHighlight(in: context, scale: mapping.scale)
         context.restoreGState()
     }
@@ -217,9 +227,6 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     private func beginTextEdit(at origin: CGPoint, existing: Annotation?) {
         let mapping = mapping
         let fontSize = existing?.style.fontSize ?? style.fontSize
-        let color = existing?.style.color ?? style.color
-        let font = NSFont(name: TextMetrics.fontName, size: fontSize * mapping.scale)
-            ?? .boldSystemFont(ofSize: fontSize * mapping.scale)
 
         var string = ""
         if let existing, case let .text(_, existingString) = existing.shape { string = existingString }
@@ -228,9 +235,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = font
-        field.textColor = NSColor(
-            srgbRed: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+        apply(existing?.style ?? style, to: field)
         field.delegate = self
         let viewOrigin = mapping.viewPoint(fromImagePoint: origin)
         let height = TextMetrics.size(of: "", fontSize: fontSize).height * mapping.scale
@@ -244,6 +249,21 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         addSubview(field)
         window?.makeFirstResponder(field)
         needsDisplay = true
+    }
+
+    private func apply(_ style: Style, to field: NSTextField) {
+        let size = style.fontSize * mapping.scale
+        field.font = NSFont(name: TextMetrics.fontName, size: size) ?? .boldSystemFont(ofSize: size)
+        field.textColor = NSColor(
+            srgbRed: style.color.red, green: style.color.green, blue: style.color.blue, alpha: style.color.alpha)
+    }
+
+    /// A new text takes the style current at commit time, so the field must show the same thing while typing.
+    /// Editing an existing annotation keeps that annotation's own style.
+    private func applyStyleToNewText() {
+        guard let field = textField, editingID == nil else { return }
+        apply(style, to: field)
+        field.frame.size.height = TextMetrics.size(of: "", fontSize: style.fontSize).height * mapping.scale
     }
 
     private func commitText() {
