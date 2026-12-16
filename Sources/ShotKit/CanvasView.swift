@@ -1,0 +1,292 @@
+import AppKit
+import ShotKitCore
+
+/// Shows an image with its annotations and turns mouse and key input into `AnnotationDocument` edits.
+/// The view is flipped, so view coordinates and image coordinates share a top-left origin.
+final class CanvasView: NSView, NSTextFieldDelegate {
+    private static let selectionTolerance: CGFloat = 8
+    private static let minimumArrowLength: CGFloat = 4
+
+    let baseImage: CGImage
+    private(set) var document = AnnotationDocument()
+
+    /// `nil` means the select/move tool.
+    var tool: Tool? {
+        didSet {
+            commitText()
+            needsDisplay = true
+        }
+    }
+    var style = Style.default
+
+    var onCopy: (() -> Void)?
+    var onSave: (() -> Void)?
+
+    private var draft: Shape?
+    private var dragStart: CGPoint?
+    private var lastDragPoint: CGPoint?
+    private var dragBegan = false
+
+    private var textField: NSTextField?
+    private var textOrigin = CGPoint.zero
+    private var editingID: UUID?
+    private var editingOriginalString = ""
+
+    init(image: CGImage) {
+        baseImage = image
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+
+    // MARK: Output
+
+    func flattenedImage() -> CGImage? {
+        commitText()
+        return AnnotationRenderer.render(baseImage, annotations: document.annotations)
+    }
+
+    func undo() {
+        commitText()
+        document.undo()
+        needsDisplay = true
+    }
+
+    func redo() {
+        commitText()
+        document.redo()
+        needsDisplay = true
+    }
+
+    // MARK: Geometry
+
+    private var mapping: ViewMapping {
+        let size = CGSize(width: baseImage.width, height: baseImage.height)
+        let fit = min(bounds.width / size.width, bounds.height / size.height, 1)
+        let scale = max(fit, 0.01)
+        let shown = CGSize(width: size.width * scale, height: size.height * scale)
+        let origin = CGPoint(x: (bounds.width - shown.width) / 2, y: (bounds.height - shown.height) / 2)
+        return ViewMapping(imageSize: size, displayRect: CGRect(origin: origin, size: shown))
+    }
+
+    private func imagePoint(of event: NSEvent) -> CGPoint {
+        mapping.imagePoint(fromViewPoint: convert(event.locationInWindow, from: nil))
+    }
+
+    // MARK: Drawing
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        NSColor.underPageBackgroundColor.setFill()
+        bounds.fill()
+
+        let mapping = mapping
+        let shown = mapping.displayRect
+
+        context.saveGState()
+        context.interpolationQuality = .high
+        context.translateBy(x: shown.minX, y: shown.maxY)
+        context.scaleBy(x: 1, y: -1)
+        context.draw(baseImage, in: CGRect(origin: .zero, size: shown.size))
+        context.restoreGState()
+
+        context.saveGState()
+        context.translateBy(x: shown.minX, y: shown.minY)
+        context.scaleBy(x: mapping.scale, y: mapping.scale)
+        var visible = document.annotations.filter { $0.id != editingID }
+        if let draft { visible.append(Annotation(shape: draft, style: style)) }
+        AnnotationRenderer.draw(visible, in: context)
+        drawSelectionHighlight(in: context, scale: mapping.scale)
+        context.restoreGState()
+    }
+
+    private func drawSelectionHighlight(in context: CGContext, scale: CGFloat) {
+        guard let id = document.selectedID, id != editingID,
+              let annotation = document.annotations.first(where: { $0.id == id })
+        else { return }
+        let padding = 6 / scale
+        let box = annotation.shape.bounds(fontSize: annotation.style.fontSize).insetBy(dx: -padding, dy: -padding)
+        context.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        context.setLineWidth(1.5 / scale)
+        context.setLineDash(phase: 0, lengths: [5 / scale, 3 / scale])
+        context.stroke(box)
+    }
+
+    // MARK: Mouse
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        commitText()
+        let point = imagePoint(of: event)
+        switch tool {
+        case nil:
+            if event.clickCount == 2, let hit = textAnnotation(at: point) {
+                beginTextEdit(at: hit.shape.bounds(fontSize: hit.style.fontSize).origin, existing: hit)
+                return
+            }
+            document.select(at: point, tolerance: Self.selectionTolerance / mapping.scale)
+            lastDragPoint = document.selectedID == nil ? nil : point
+            dragBegan = false
+        case .text:
+            beginTextEdit(at: point, existing: nil)
+        case .arrow, .rectangle, .ellipse:
+            dragStart = point
+        }
+        needsDisplay = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let point = imagePoint(of: event)
+        if let tool, let dragStart {
+            draft = Shape.make(tool: tool, from: dragStart, to: point)
+        } else if let last = lastDragPoint {
+            if !dragBegan {
+                document.beginDrag()
+                dragBegan = true
+            }
+            document.dragSelected(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
+            lastDragPoint = point
+        }
+        needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer {
+            draft = nil
+            dragStart = nil
+            lastDragPoint = nil
+            dragBegan = false
+            needsDisplay = true
+        }
+        guard let draft, isWorthKeeping(draft) else { return }
+        document.add(draft, style: style)
+    }
+
+    private func isWorthKeeping(_ shape: Shape) -> Bool {
+        switch shape {
+        case let .arrow(start, end):
+            hypot(end.x - start.x, end.y - start.y) >= Self.minimumArrowLength
+        case let .rectangle(rect), let .ellipse(rect):
+            Selection.isCapturable(rect)
+        case .text:
+            true
+        }
+    }
+
+    private func textAnnotation(at point: CGPoint) -> Annotation? {
+        document.annotations.last { annotation in
+            guard case .text = annotation.shape else { return false }
+            return annotation.shape.contains(
+                point, tolerance: Self.selectionTolerance / mapping.scale, fontSize: annotation.style.fontSize)
+        }
+    }
+
+    // MARK: Keyboard
+
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 51, 117:  // delete, forward delete
+            document.deleteSelected()
+            needsDisplay = true
+        default:
+            super.keyDown(with: event)
+        }
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard textField == nil,
+              event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command)
+        else { return super.performKeyEquivalent(with: event) }
+        let shifted = event.modifierFlags.contains(.shift)
+        switch event.charactersIgnoringModifiers {
+        case "z":
+            if shifted { redo() } else { undo() }
+        case "c":
+            onCopy?()
+        case "s":
+            onSave?()
+        default:
+            return super.performKeyEquivalent(with: event)
+        }
+        return true
+    }
+
+    // MARK: Text editing
+
+    private func beginTextEdit(at origin: CGPoint, existing: Annotation?) {
+        let mapping = mapping
+        let fontSize = existing?.style.fontSize ?? style.fontSize
+        let color = existing?.style.color ?? style.color
+        let font = NSFont(name: TextMetrics.fontName, size: fontSize * mapping.scale)
+            ?? .boldSystemFont(ofSize: fontSize * mapping.scale)
+
+        var string = ""
+        if let existing, case let .text(_, existingString) = existing.shape { string = existingString }
+
+        let field = NSTextField(string: string)
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.font = font
+        field.textColor = NSColor(
+            srgbRed: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+        field.delegate = self
+        let viewOrigin = mapping.viewPoint(fromImagePoint: origin)
+        let height = TextMetrics.size(of: "", fontSize: fontSize).height * mapping.scale
+        field.frame = CGRect(
+            x: viewOrigin.x, y: viewOrigin.y, width: max(bounds.maxX - viewOrigin.x - 4, 60), height: height)
+
+        textOrigin = origin
+        editingID = existing?.id
+        editingOriginalString = string
+        textField = field
+        addSubview(field)
+        window?.makeFirstResponder(field)
+        needsDisplay = true
+    }
+
+    private func commitText() {
+        guard let field = textField else { return }
+        textField = nil
+        let string = field.stringValue
+        field.removeFromSuperview()
+
+        if let id = editingID {
+            if string != editingOriginalString { document.setText(string, for: id) }
+        } else if !string.isEmpty {
+            document.add(.text(origin: textOrigin, string: string), style: style)
+        }
+        editingID = nil
+        window?.makeFirstResponder(self)
+        needsDisplay = true
+    }
+
+    private func cancelText() {
+        guard let field = textField else { return }
+        textField = nil
+        editingID = nil
+        field.removeFromSuperview()
+        window?.makeFirstResponder(self)
+        needsDisplay = true
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            commitText()
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            cancelText()
+            return true
+        default:
+            return false
+        }
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        commitText()
+    }
+}

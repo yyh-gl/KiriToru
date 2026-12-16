@@ -1,0 +1,141 @@
+import AppKit
+import Carbon.HIToolbox
+import ShotKitCore
+import UniformTypeIdentifiers
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem?
+    private var editors: [EditorWindowController] = []
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        setUpStatusItem()
+        registerHotKeys()
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach(openImage(at:))
+    }
+
+    // MARK: Menu bar and hot keys
+
+    private func setUpStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "ShotKit")
+
+        let menu = NSMenu()
+        menu.addItem(menuItem("範囲を撮影", #selector(captureArea), key: "4"))
+        menu.addItem(menuItem("画面全体を撮影", #selector(captureFullScreen), key: "3"))
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "画像を開く…", action: #selector(openImageFromPanel), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "ShotKitを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        item.menu = menu
+        statusItem = item
+    }
+
+    private func menuItem(_ title: String, _ action: Selector, key: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.keyEquivalentModifierMask = [.option, .shift]
+        item.target = self
+        return item
+    }
+
+    private func registerHotKeys() {
+        let modifiers = optionKey | shiftKey
+        let area = HotKeyCenter.shared.register(keyCode: kVK_ANSI_4, modifiers: modifiers) { [weak self] in
+            self?.captureArea()
+        }
+        let screen = HotKeyCenter.shared.register(keyCode: kVK_ANSI_3, modifiers: modifiers) { [weak self] in
+            self?.captureFullScreen()
+        }
+        if !area || !screen {
+            presentAlert("ショートカットを登録できませんでした", "⌥⇧3 / ⌥⇧4 が他のアプリで使われています。メニューバーのアイコンから撮影してください。")
+        }
+    }
+
+    // MARK: Capture
+
+    @objc private func captureArea() {
+        guard !SelectionOverlay.isActive else { return }
+        let screen = ScreenCapturer.screenUnderMouse()
+        Task { @MainActor [weak self] in
+            do {
+                let capture = try await ScreenCapturer.capture(screen)
+                SelectionOverlay.present(capture: capture, on: screen) { cropped in
+                    guard let cropped else { return }
+                    self?.openEditor(image: cropped, screen: screen)
+                }
+            } catch {
+                self?.handleCaptureError(error)
+            }
+        }
+    }
+
+    @objc private func captureFullScreen() {
+        let screen = ScreenCapturer.screenUnderMouse()
+        Task { @MainActor [weak self] in
+            do {
+                self?.openEditor(image: try await ScreenCapturer.capture(screen), screen: screen)
+            } catch {
+                self?.handleCaptureError(error)
+            }
+        }
+    }
+
+    private func handleCaptureError(_ error: Error) {
+        if case CaptureError.permissionDenied = error {
+            let alert = NSAlert()
+            alert.messageText = "画面収録の許可が必要です"
+            alert.informativeText = "システム設定 > プライバシーとセキュリティ > 画面収録 で ShotKit を許可し、ShotKit を再起動してください。"
+            alert.addButton(withTitle: "システム設定を開く")
+            alert.addButton(withTitle: "閉じる")
+            NSApp.activate(ignoringOtherApps: true)
+            if alert.runModal() == .alertFirstButtonReturn,
+               let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                NSWorkspace.shared.open(url)
+            }
+        } else {
+            presentAlert("撮影できませんでした", error.localizedDescription)
+        }
+    }
+
+    // MARK: Editing
+
+    private func openEditor(image: CGImage, screen: NSScreen) {
+        open(EditorWindowController(image: image, pointsPerPixel: 1 / screen.backingScaleFactor))
+    }
+
+    private func open(_ editor: EditorWindowController) {
+        editor.onClose = { [weak self] closed in self?.editors.removeAll { $0 === closed } }
+        editors.append(editor)
+        editor.show()
+    }
+
+    @objc private func openImageFromPanel() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK else { return }
+        panel.urls.forEach(openImage(at:))
+    }
+
+    private func openImage(at url: URL) {
+        do {
+            let image = try ImageCodec.image(from: Data(contentsOf: url))
+            open(EditorWindowController(
+                image: image, pointsPerPixel: 1, suggestedName: url.deletingPathExtension().lastPathComponent + ".png"))
+        } catch {
+            presentAlert("画像を開けませんでした", url.lastPathComponent)
+        }
+    }
+
+    private func presentAlert(_ message: String, _ detail: String) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.informativeText = detail
+        alert.alertStyle = .warning
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+}
