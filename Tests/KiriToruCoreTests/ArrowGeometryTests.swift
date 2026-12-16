@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct ArrowGeometryTests {
     private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool {

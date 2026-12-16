@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct HitTestTests {
     private let arrow = Shape.arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0))

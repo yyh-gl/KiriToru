@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct AnnotationDocumentTests {
     private let rect = Shape.rectangle(CGRect(x: 0, y: 0, width: 100, height: 100))

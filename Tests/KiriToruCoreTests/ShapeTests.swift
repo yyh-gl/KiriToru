@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct ShapeTests {
     @Test func rectangleToolDragCreatesNormalizedRectangle() {

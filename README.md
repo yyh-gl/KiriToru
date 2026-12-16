@@ -1,4 +1,4 @@
-# ShotKit
+# KiriToru
 
 CleanShot X風のmacOS専用スクリーンショットアプリ（メニューバー常駐）。
 
@@ -13,22 +13,22 @@ CleanShot X風のmacOS専用スクリーンショットアプリ（メニュー�
 macOS 14以上が必要。SwiftPMはClaude Codeのsandbox内で動かないため、`swiftc`を直接呼ぶスクリプトを用意している。
 
 ```
-scripts/test.sh    # Core（ShotKitCore）のテスト
-scripts/build.sh   # build/ShotKit.app を作る
+scripts/test.sh    # Core（KiriToruCore）のテスト
+scripts/build.sh   # build/KiriToru.app を作る
 ```
 
 sandbox外では`swift build`・`swift test`も使える（`Package.swift`）。
 
 ## 画面収録の許可
 
-初回の撮影時に、システム設定 > プライバシーとセキュリティ > 画面収録 でShotKitを許可し、ShotKitを再起動する。
+初回の撮影時に、システム設定 > プライバシーとセキュリティ > 画面収録 でKiriToruを許可し、KiriToruを再起動する。
 
 既定ではアドホック署名のため、**再ビルドするたびに許可が外れる**（バイナリごとに許可が結び付くため）。再ビルドを繰り返すなら、永続的なコード署名証明書で署名する。
 
-1. キーチェーンアクセス > 証明書アシスタント > 証明書を作成… で、名前を`ShotKit Local`、種類を「コード署名」にして作る
-2. `SHOTKIT_SIGN_IDENTITY="ShotKit Local" scripts/build.sh`
+1. キーチェーンアクセス > 証明書アシスタント > 証明書を作成… で、名前を`KiriToru Local`、種類を「コード署名」にして作る
+2. `KIRITORU_SIGN_IDENTITY="KiriToru Local" scripts/build.sh`
 
 ## 構成
 
-- `Sources/ShotKitCore` — 座標変換・注釈モデル・編集状態（Undo/Redo）・描画・画像入出力。AppKitに依存せず、`Tests/ShotKitCoreTests`でテストしている
-- `Sources/ShotKit` — メニューバー・ホットキー・ScreenCaptureKitでの撮影・範囲選択オーバーレイ・エディタ
+- `Sources/KiriToruCore` — 座標変換・注釈モデル・編集状態（Undo/Redo）・描画・画像入出力。AppKitに依存せず、`Tests/KiriToruCoreTests`でテストしている
+- `Sources/KiriToru` — メニューバー・ホットキー・ScreenCaptureKitでの撮影・範囲選択オーバーレイ・エディタ

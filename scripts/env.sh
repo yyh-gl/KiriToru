@@ -33,7 +33,7 @@ build_core() {
   if [[ "$mode" == "release" ]]; then
     flags=(-O)
   fi
-  "${SWIFTC[@]}" "${flags[@]}" -parse-as-library -module-name ShotKitCore \
-    -emit-library -static -emit-module -emit-module-path "$out/ShotKitCore.swiftmodule" \
-    -o "$out/libShotKitCore.a" "$ROOT"/Sources/ShotKitCore/*.swift
+  "${SWIFTC[@]}" "${flags[@]}" -parse-as-library -module-name KiriToruCore \
+    -emit-library -static -emit-module -emit-module-path "$out/KiriToruCore.swiftmodule" \
+    -o "$out/libKiriToruCore.a" "$ROOT"/Sources/KiriToruCore/*.swift
 }

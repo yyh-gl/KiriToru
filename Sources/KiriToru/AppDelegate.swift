@@ -1,6 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
-import ShotKitCore
+import KiriToruCore
 import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "ShotKit")
+        item.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "KiriToru")
 
         let menu = NSMenu()
         menu.addItem(menuItem("範囲を撮影", #selector(captureArea), key: "4"))
@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "画像を開く…", action: #selector(openImageFromPanel), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "ShotKitを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "KiriToruを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
     }
@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if case CaptureError.permissionDenied = error {
             let alert = NSAlert()
             alert.messageText = "画面収録の許可が必要です"
-            alert.informativeText = "システム設定 > プライバシーとセキュリティ > 画面収録 で ShotKit を許可し、ShotKit を再起動してください。"
+            alert.informativeText = "システム設定 > プライバシーとセキュリティ > 画面収録 で KiriToru を許可し、KiriToru を再起動してください。"
             alert.addButton(withTitle: "システム設定を開く")
             alert.addButton(withTitle: "閉じる")
             NSApp.activate(ignoringOtherApps: true)

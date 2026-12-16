@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct ViewMappingTests {
     // 200x100 の画像を、ビュー上の (50, 10) から 400x200 の領域（2倍）に表示している

@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>app.shotkit.ShotKit</string>
+    <string>app.kiritoru.KiriToru</string>
     <key>CFBundleName</key>
-    <string>ShotKit</string>
+    <string>KiriToru</string>
     <key>CFBundleDisplayName</key>
-    <string>ShotKit</string>
+    <string>KiriToru</string>
     <key>CFBundleExecutable</key>
-    <string>ShotKit</string>
+    <string>KiriToru</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

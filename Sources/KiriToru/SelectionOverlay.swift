@@ -1,5 +1,5 @@
 import AppKit
-import ShotKitCore
+import KiriToruCore
 
 /// Shows the already-captured screen frozen under a dimmed layer so the overlay itself never ends up in the shot.
 enum SelectionOverlay {

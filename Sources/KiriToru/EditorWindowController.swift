@@ -1,5 +1,5 @@
 import AppKit
-import ShotKitCore
+import KiriToruCore
 import UniformTypeIdentifiers
 
 final class EditorWindowController: NSWindowController, NSWindowDelegate {

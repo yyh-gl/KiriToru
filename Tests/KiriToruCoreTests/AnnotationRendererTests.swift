@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct AnnotationRendererTests {
     private let style = Style(color: .red, lineWidth: 4, fontSize: 28)

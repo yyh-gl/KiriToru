@@ -8,17 +8,17 @@ OUT="$BUILD/debug"
 RUNNER="$OUT/TestRunner.swift"
 cat > "$RUNNER" <<'EOF'
 import Testing
-@main struct ShotKitTestRunner {
+@main struct KiriToruTestRunner {
   static func main() async { await Testing.__swiftPMEntryPoint() as Never }
 }
 EOF
 
-"${SWIFTC[@]}" -Onone -g -parse-as-library -module-name ShotKitCoreTests \
-  -I "$OUT" -L "$OUT" -lShotKitCore \
+"${SWIFTC[@]}" -Onone -g -parse-as-library -module-name KiriToruCoreTests \
+  -I "$OUT" -L "$OUT" -lKiriToruCore \
   -F "$FRAMEWORKS" -I "$FRAMEWORKS" \
   -Xlinker -rpath -Xlinker "$FRAMEWORKS" -Xlinker -rpath -Xlinker "$DEV_LIB" \
   -plugin-path "$TESTING_PLUGINS" \
-  -o "$OUT/ShotKitCoreTests" \
-  "$ROOT"/Tests/ShotKitCoreTests/*.swift "$RUNNER"
+  -o "$OUT/KiriToruCoreTests" \
+  "$ROOT"/Tests/KiriToruCoreTests/*.swift "$RUNNER"
 
-"$OUT/ShotKitCoreTests" "$@"
+"$OUT/KiriToruCoreTests" "$@"

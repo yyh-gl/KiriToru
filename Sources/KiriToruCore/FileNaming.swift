@@ -7,7 +7,7 @@ public enum FileNaming {
         calendar.timeZone = timeZone
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         return String(
-            format: "ShotKit %04d-%02d-%02d at %02d.%02d.%02d.png",
+            format: "KiriToru %04d-%02d-%02d at %02d.%02d.%02d.png",
             c.year!, c.month!, c.day!, c.hour!, c.minute!, c.second!)
     }
 }

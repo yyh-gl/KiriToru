@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct ImageCodecTests {
     @Test func renderedImageKeepsTheOriginalPixelSize() {

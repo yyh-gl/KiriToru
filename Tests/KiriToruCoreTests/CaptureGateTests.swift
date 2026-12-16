@@ -1,6 +1,6 @@
 import Testing
 
-@testable import ShotKitCore
+@testable import KiriToruCore
 
 @Suite struct CaptureGateTests {
     @Test func firstCaptureMayStartAndASecondOneIsRejectedWhileItRuns() {
