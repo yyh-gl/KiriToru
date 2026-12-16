@@ -17,6 +17,20 @@ import Testing
     }
 
     @Test(arguments: [
+        (CGPoint(x: -30, y: 40), CGPoint(x: 0, y: 40)),
+        (CGPoint(x: 1500, y: 40), CGPoint(x: 1440, y: 40)),
+        (CGPoint(x: 10, y: -5), CGPoint(x: 10, y: 0)),
+        (CGPoint(x: 10, y: 950), CGPoint(x: 10, y: 900)),
+        (CGPoint(x: 700, y: 450), CGPoint(x: 700, y: 450)),
+        (CGPoint(x: 1440, y: 900), CGPoint(x: 1440, y: 900)),
+    ])
+    func pointerOutsideTheDisplayIsClampedOntoItsEdge(point: CGPoint, expected: CGPoint) {
+        let display = CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+        #expect(Selection.clamp(point, to: display) == expected)
+    }
+
+    @Test(arguments: [
         (CGRect(x: 5, y: 5, width: 0, height: 0), false),
         (CGRect(x: 5, y: 5, width: 3, height: 100), false),
         (CGRect(x: 5, y: 5, width: 100, height: 3), false),

@@ -104,19 +104,23 @@ private final class OverlayView: NSView {
         text.draw(at: CGPoint(x: box.minX + padding, y: box.minY + padding / 2), withAttributes: attributes)
     }
 
+    private func location(of event: NSEvent) -> CGPoint {
+        Selection.clamp(convert(event.locationInWindow, from: nil), to: bounds)
+    }
+
     override func mouseDown(with event: NSEvent) {
-        anchor = convert(event.locationInWindow, from: nil)
+        anchor = location(of: event)
         current = anchor
         needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
-        current = convert(event.locationInWindow, from: nil)
+        current = location(of: event)
         needsDisplay = true
     }
 
     override func mouseUp(with event: NSEvent) {
-        current = convert(event.locationInWindow, from: nil)
+        current = location(of: event)
         defer {
             anchor = nil
             current = nil
