@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreText
 
 public enum AnnotationRenderer {
-    private static let roundedHeadStrokeRatio: CGFloat = 0.4
+    private static let roundedHeadStrokeRatio: CGFloat = 0.06
 
     /// Bakes `annotations` into a copy of `image`. Annotation coordinates are in the pixel space of
     /// `image` with the origin at the top-left.
@@ -32,10 +32,11 @@ public enum AnnotationRenderer {
     private static func drawArrow(from start: CGPoint, to end: CGPoint, lineWidth: CGFloat, in context: CGContext) {
         let (left, right) = ArrowGeometry.headPoints(start: start, end: end, lineWidth: lineWidth)
         let neck = CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2)
-        fillTaperedShaft(from: start, to: neck, lineWidth: lineWidth, in: context)
+        let headLength = ArrowGeometry.headLength(arrowLength: hypot(end.x - start.x, end.y - start.y), lineWidth: lineWidth)
+        fillTaperedShaft(from: start, to: neck, widths: ArrowGeometry.shaftWidths(headLength: headLength), in: context)
 
         // A stroke in the fill color with round joins rounds the corners of the head.
-        context.setLineWidth(lineWidth * roundedHeadStrokeRatio)
+        context.setLineWidth(headLength * roundedHeadStrokeRatio)
         context.move(to: end)
         context.addLine(to: left)
         context.addLine(to: right)
@@ -44,13 +45,14 @@ public enum AnnotationRenderer {
     }
 
     /// A thin tail swelling to the neck width (see `ArrowGeometry.shaftWidths`), which reads livelier than a uniform line.
-    private static func fillTaperedShaft(from tail: CGPoint, to neck: CGPoint, lineWidth: CGFloat, in context: CGContext) {
+    private static func fillTaperedShaft(
+        from tail: CGPoint, to neck: CGPoint, widths: (tail: CGFloat, neck: CGFloat), in context: CGContext
+    ) {
         let dx = neck.x - tail.x
         let dy = neck.y - tail.y
         let length = hypot(dx, dy)
         guard length > 0 else { return }
         let normal = CGPoint(x: -dy / length, y: dx / length)
-        let widths = ArrowGeometry.shaftWidths(lineWidth: lineWidth)
         let tailHalf = widths.tail / 2
         let neckHalf = widths.neck / 2
         context.move(to: CGPoint(x: tail.x + normal.x * tailHalf, y: tail.y + normal.y * tailHalf))
