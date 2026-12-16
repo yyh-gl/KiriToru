@@ -24,6 +24,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     var onCopy: (() -> Void)?
     var onSave: (() -> Void)?
 
+    private var displayImageCache: (width: Int, height: Int, image: CGImage)?
     private var draft: Shape?
     private var dragStart: CGPoint?
     private var lastDragPoint: CGPoint?
@@ -82,6 +83,18 @@ final class CanvasView: NSView, NSTextFieldDelegate {
 
     // MARK: Drawing
 
+    /// Dragging redraws the view on every mouse event, so the base image is downscaled once to the size it is
+    /// shown at (in device pixels) and that copy is reused until the size changes.
+    private func displayImage(fitting shown: CGSize) -> CGImage {
+        let backingScale = window?.backingScaleFactor ?? 2
+        let width = Int((shown.width * backingScale).rounded())
+        let height = Int((shown.height * backingScale).rounded())
+        if let cache = displayImageCache, cache.width == width, cache.height == height { return cache.image }
+        let image = ImageScaling.downscaled(baseImage, toWidth: width, height: height) ?? baseImage
+        displayImageCache = (width, height, image)
+        return image
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         NSColor.underPageBackgroundColor.setFill()
@@ -94,7 +107,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         context.interpolationQuality = .high
         context.translateBy(x: shown.minX, y: shown.maxY)
         context.scaleBy(x: 1, y: -1)
-        context.draw(baseImage, in: CGRect(origin: .zero, size: shown.size))
+        context.draw(displayImage(fitting: shown.size), in: CGRect(origin: .zero, size: shown.size))
         context.restoreGState()
 
         context.saveGState()
