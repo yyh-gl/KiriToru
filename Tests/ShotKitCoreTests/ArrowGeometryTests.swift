@@ -34,6 +34,15 @@ import Testing
         #expect(isClose(head.0, CGPoint(x: 200 - 120 * cos(Double.pi / 6), y: 60)) || isClose(head.0, CGPoint(x: 200 - 120 * cos(Double.pi / 6), y: -60)))
     }
 
+    // 矢じりの幅は長さと同じ（30度×2）。首（矢じり側）はその35%、尻尾は首の30%
+    @Test(arguments: [(4.0, 48.0), (10.0, 120.0)])
+    func shaftWidthsScaleWithTheHead(lineWidth: Double, headLength: Double) {
+        let widths = ArrowGeometry.shaftWidths(lineWidth: lineWidth)
+
+        #expect(abs(widths.neck - headLength * 0.35) < 0.001)
+        #expect(abs(widths.tail - headLength * 0.35 * 0.3) < 0.001)
+    }
+
     @Test func zeroLengthArrowHasHeadCollapsedAtTheEnd() {
         let point = CGPoint(x: 5, y: 5)
 

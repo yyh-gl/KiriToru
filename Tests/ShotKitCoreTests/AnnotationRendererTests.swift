@@ -105,16 +105,25 @@ import Testing
 
     @Test func arrowShaftTapersFromAThinTailToAThickerNeck() {
         let thick = Style(color: .red, lineWidth: 8, fontSize: 28)
-        let base = TestImages.solid(width: 120, height: 100)
+        let base = TestImages.solid(width: 400, height: 100)
         let annotation = Annotation(
-            shape: .arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 110, y: 50)), style: thick)
+            shape: .arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 390, y: 50)), style: thick)
         let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [annotation])!)
 
         let nearTail = redPixelCount(in: pixels, x: 14...14, y: 0..<100)
-        let nearHead = redPixelCount(in: pixels, x: 60...60, y: 0..<100)
+        let middle = redPixelCount(in: pixels, x: 200...200, y: 0..<100)
 
         #expect(nearTail >= 2)
-        #expect(nearTail < nearHead)
+        #expect(nearTail < middle)
+    }
+
+    @Test func arrowShaftGrowsWithTheHeadInsteadOfStayingAtTheLineWidth() {
+        // 線幅4でも、矢じり（長さ48）に合わせて首の太さは約17px。線幅どおりの4pxではない
+        let pixels = render(.arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 190, y: 50)), width: 200)
+
+        let neckThickness = redPixelCount(in: pixels, x: 140...140, y: 0..<100)
+
+        #expect(neckThickness >= 14)
     }
 
     @Test func ellipseIsStrokedOnItsOutlineOnly() {
