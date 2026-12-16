@@ -5,8 +5,6 @@ import ShotKitCore
 enum SelectionOverlay {
     private static var window: OverlayWindow?
 
-    static var isActive: Bool { window != nil }
-
     /// Calls `completion` with the cropped region, or nil when the user cancels.
     static func present(capture: CGImage, on screen: NSScreen, completion: @escaping (CGImage?) -> Void) {
         let scale = CGFloat(capture.width) / screen.frame.width

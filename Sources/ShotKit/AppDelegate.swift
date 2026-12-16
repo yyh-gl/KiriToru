@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var editors: [EditorWindowController] = []
+    private var captureGate = CaptureGate()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setUpEditMenu()
@@ -72,24 +73,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Capture
 
     @objc private func captureArea() {
-        guard !SelectionOverlay.isActive else { return }
+        guard captureGate.begin() else { return }
         let screen = ScreenCapturer.screenUnderMouse()
         Task { @MainActor [weak self] in
             do {
                 let capture = try await ScreenCapturer.capture(screen)
                 SelectionOverlay.present(capture: capture, on: screen) { cropped in
+                    self?.captureGate.end()
                     guard let cropped else { return }
                     self?.openEditor(image: cropped, screen: screen)
                 }
             } catch {
+                self?.captureGate.end()
                 self?.handleCaptureError(error)
             }
         }
     }
 
     @objc private func captureFullScreen() {
+        guard captureGate.begin() else { return }
         let screen = ScreenCapturer.screenUnderMouse()
         Task { @MainActor [weak self] in
+            defer { self?.captureGate.end() }
             do {
                 self?.openEditor(image: try await ScreenCapturer.capture(screen), screen: screen)
             } catch {
