@@ -2,6 +2,9 @@ import CoreGraphics
 import CoreText
 
 public enum AnnotationRenderer {
+    private static let tailWidthRatio: CGFloat = 0.5
+    private static let roundedHeadStrokeRatio: CGFloat = 0.4
+
     /// Bakes `annotations` into a copy of `image`. Annotation coordinates are in the pixel space of
     /// `image` with the origin at the top-left.
     public static func render(_ image: CGImage, annotations: [Annotation]) -> CGImage? {
@@ -29,12 +32,31 @@ public enum AnnotationRenderer {
 
     private static func drawArrow(from start: CGPoint, to end: CGPoint, lineWidth: CGFloat, in context: CGContext) {
         let (left, right) = ArrowGeometry.headPoints(start: start, end: end, lineWidth: lineWidth)
-        context.move(to: start)
-        context.addLine(to: end)
-        context.strokePath()
+        let neck = CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2)
+        fillTaperedShaft(from: start, to: neck, lineWidth: lineWidth, in: context)
+
+        // A stroke in the fill color with round joins rounds the corners of the head.
+        context.setLineWidth(lineWidth * roundedHeadStrokeRatio)
         context.move(to: end)
         context.addLine(to: left)
         context.addLine(to: right)
+        context.closePath()
+        context.drawPath(using: .fillStroke)
+    }
+
+    /// A thin tail swelling to the full line width at the neck, which reads livelier than a uniform line.
+    private static func fillTaperedShaft(from tail: CGPoint, to neck: CGPoint, lineWidth: CGFloat, in context: CGContext) {
+        let dx = neck.x - tail.x
+        let dy = neck.y - tail.y
+        let length = hypot(dx, dy)
+        guard length > 0 else { return }
+        let normal = CGPoint(x: -dy / length, y: dx / length)
+        let tailHalf = lineWidth * tailWidthRatio / 2
+        let neckHalf = lineWidth / 2
+        context.move(to: CGPoint(x: tail.x + normal.x * tailHalf, y: tail.y + normal.y * tailHalf))
+        context.addLine(to: CGPoint(x: neck.x + normal.x * neckHalf, y: neck.y + normal.y * neckHalf))
+        context.addLine(to: CGPoint(x: neck.x - normal.x * neckHalf, y: neck.y - normal.y * neckHalf))
+        context.addLine(to: CGPoint(x: tail.x - normal.x * tailHalf, y: tail.y - normal.y * tailHalf))
         context.closePath()
         context.fillPath()
     }

@@ -3,8 +3,8 @@ import Foundation
 
 public enum ArrowGeometry {
     private static let headAngle = Double.pi / 6
-    private static let minimumHeadLength: CGFloat = 12
-    private static let headLengthPerLineWidth: CGFloat = 4
+    private static let minimumHeadLength: CGFloat = 16
+    private static let headLengthPerLineWidth: CGFloat = 5
 
     public static func headLength(lineWidth: CGFloat) -> CGFloat {
         max(minimumHeadLength, lineWidth * headLengthPerLineWidth)

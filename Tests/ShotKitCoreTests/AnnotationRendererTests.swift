@@ -102,6 +102,20 @@ import Testing
         #expect(pixels[96, 50].isWhite)
     }
 
+    @Test func arrowShaftTapersFromAThinTailToAThickerNeck() {
+        let thick = Style(color: .red, lineWidth: 8, fontSize: 28)
+        let base = TestImages.solid(width: 120, height: 100)
+        let annotation = Annotation(
+            shape: .arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 110, y: 50)), style: thick)
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [annotation])!)
+
+        let nearTail = redPixelCount(in: pixels, x: 14...14, y: 0..<100)
+        let nearHead = redPixelCount(in: pixels, x: 60...60, y: 0..<100)
+
+        #expect(nearTail >= 2)
+        #expect(nearTail < nearHead)
+    }
+
     @Test func ellipseIsStrokedOnItsOutlineOnly() {
         let pixels = render(.ellipse(CGRect(x: 10, y: 20, width: 80, height: 40)))
 

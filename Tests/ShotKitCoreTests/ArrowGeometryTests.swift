@@ -9,11 +9,11 @@ import Testing
         abs(a.x - b.x) < 0.001 && abs(a.y - b.y) < 0.001
     }
 
-    // 矢じりの長さは max(12, 線幅×4)、軸との角度は30度
+    // 矢じりの長さは max(16, 線幅×5)、軸との角度は30度
     @Test func headPointsTrailBehindTheEndOfARightwardArrow() {
         let head = ArrowGeometry.headPoints(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0), lineWidth: 3)
 
-        let expected = [CGPoint(x: 100 - 12 * cos(Double.pi / 6), y: 6), CGPoint(x: 100 - 12 * cos(Double.pi / 6), y: -6)]
+        let expected = [CGPoint(x: 100 - 16 * cos(Double.pi / 6), y: 8), CGPoint(x: 100 - 16 * cos(Double.pi / 6), y: -8)]
         #expect(expected.contains { isClose($0, head.0) })
         #expect(expected.contains { isClose($0, head.1) })
         #expect(!isClose(head.0, head.1))
@@ -22,7 +22,7 @@ import Testing
     @Test func headPointsFollowTheArrowDirection() {
         let head = ArrowGeometry.headPoints(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: 100), lineWidth: 3)
 
-        let expected = [CGPoint(x: 6, y: 100 - 12 * cos(Double.pi / 6)), CGPoint(x: -6, y: 100 - 12 * cos(Double.pi / 6))]
+        let expected = [CGPoint(x: 8, y: 100 - 16 * cos(Double.pi / 6)), CGPoint(x: -8, y: 100 - 16 * cos(Double.pi / 6))]
         #expect(expected.contains { isClose($0, head.0) })
         #expect(expected.contains { isClose($0, head.1) })
     }
@@ -30,8 +30,8 @@ import Testing
     @Test func headGrowsWithLineWidth() {
         let head = ArrowGeometry.headPoints(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 200, y: 0), lineWidth: 10)
 
-        // 長さ 40 → 軸方向に 40*cos30、軸に直交方向に 40*sin30 = 20
-        #expect(isClose(head.0, CGPoint(x: 200 - 40 * cos(Double.pi / 6), y: 20)) || isClose(head.0, CGPoint(x: 200 - 40 * cos(Double.pi / 6), y: -20)))
+        // 長さ 50 → 軸方向に 50*cos30、軸に直交方向に 50*sin30 = 25
+        #expect(isClose(head.0, CGPoint(x: 200 - 50 * cos(Double.pi / 6), y: 25)) || isClose(head.0, CGPoint(x: 200 - 50 * cos(Double.pi / 6), y: -25)))
     }
 
     @Test func zeroLengthArrowHasHeadCollapsedAtTheEnd() {
