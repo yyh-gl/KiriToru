@@ -5,16 +5,20 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/.build/scripts"
-DEV="/Library/Developer/CommandLineTools/Library/Developer"
-if [[ -d "/Applications/Xcode.app" ]]; then
-  DEV="$(xcode-select -p)/Platforms/MacOSX.platform/Developer"
+# Follow the active developer directory, the same source xcrun uses to pick the compiler below, so the
+# Testing framework always matches the compiler (an Xcode that isn't selected must not be used).
+DEVELOPER_DIR_SELECTED="$(xcode-select -p)"
+if [[ "$DEVELOPER_DIR_SELECTED" == */CommandLineTools ]]; then
+  DEV="$DEVELOPER_DIR_SELECTED/Library/Developer"
+else
+  DEV="$DEVELOPER_DIR_SELECTED/Platforms/MacOSX.platform/Developer"
 fi
 FRAMEWORKS="$DEV/Frameworks"
 DEV_LIB="$DEV/usr/lib"
 TOOLCHAIN_DIR="$(dirname "$(dirname "$(xcrun --find swiftc 2>/dev/null)")")"
 TESTING_PLUGINS="$TOOLCHAIN_DIR/lib/swift/host/plugins/testing"
 MODULE_CACHE="$BUILD/module-cache"
-TARGET="arm64-apple-macosx14.0"
+TARGET="$(uname -m)-apple-macosx14.0"
 
 export CLANG_MODULE_CACHE_PATH="$MODULE_CACHE"
 mkdir -p "$BUILD" "$MODULE_CACHE"

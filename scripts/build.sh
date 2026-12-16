@@ -15,7 +15,8 @@ swiftc -target "$TARGET" -swift-version 5 -O -module-cache-path "$MODULE_CACHE" 
 
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 
-# A stable identifier keeps the screen-recording permission attached across rebuilds as far as ad-hoc signing allows.
-codesign --force --sign - --identifier app.shotkit.ShotKit "$APP"
+# An ad-hoc signature ("-") ties the macOS screen-recording permission to this exact binary, so every rebuild
+# loses it. Signing with a persistent certificate (see README.md) keeps the permission across rebuilds.
+codesign --force --sign "${SHOTKIT_SIGN_IDENTITY:--}" --identifier app.shotkit.ShotKit "$APP"
 
 echo "Built $APP"
