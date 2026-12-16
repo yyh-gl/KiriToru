@@ -9,7 +9,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "ShotKitCore"),
-        .executableTarget(name: "ShotKit", dependencies: ["ShotKitCore"]),
+        // scripts/build.sh compiles the app in Swift 5 mode as well; the AppKit layer relies on
+        // main-thread-only globals (the hot key table, the overlay window) that Swift 6 would reject.
+        .executableTarget(
+            name: "ShotKit", dependencies: ["ShotKitCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "ShotKitCoreTests", dependencies: ["ShotKitCore"]),
     ]
 )
