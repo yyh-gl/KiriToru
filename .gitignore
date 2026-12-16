@@ -3,3 +3,12 @@
 build/
 .claude/
 *.app
+.DS_Store
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.mobileprovision
+.env
+.env.*
