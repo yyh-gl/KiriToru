@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 
 @testable import ShotKitCore
@@ -27,6 +28,21 @@ import Testing
         #expect(decoded.width == 40)
         #expect(decoded.height == 30)
         #expect(PixelBuffer(decoded)[10, 10].isRed)
+    }
+
+    @Test func imageWithExifRotationIsReadUpright() throws {
+        // 横長 40x30 の画像に「時計回りに90度回転して表示」(orientation 6) を付ける。表示上は 30x40 の縦長になるべき
+        let image = TestImages.solid(width: 40, height: 30)
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, "public.tiff" as CFString, 1, nil)!
+        CGImageDestinationAddImage(
+            destination, image, [kCGImagePropertyOrientation: 6] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+
+        let decoded = try ImageCodec.image(from: data as Data)
+
+        #expect(decoded.width == 30)
+        #expect(decoded.height == 40)
     }
 
     @Test func dataThatIsNotAnImageThrows() {
