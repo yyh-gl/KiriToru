@@ -107,6 +107,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
         canvas.onCopy = { [weak self] in self?.copyAction() }
         canvas.onSave = { [weak self] in self?.saveAction() }
+        canvas.onClose = { [weak self] in self?.window?.performClose(nil) }
         window.initialFirstResponder = canvas
     }
 
@@ -121,6 +122,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     @objc private func toolChanged() {
         canvas.tool = Self.tools[toolControl.selectedSegment].tool
+        window?.makeFirstResponder(canvas)
     }
 
     @objc private func styleChanged() {
@@ -131,10 +133,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
                 red: Double(color.redComponent), green: Double(color.greenComponent),
                 blue: Double(color.blueComponent), alpha: Double(color.alphaComponent)),
             lineWidth: thickness.lineWidth, fontSize: thickness.fontSize)
+        window?.makeFirstResponder(canvas)
     }
 
-    @objc private func undoAction() { canvas.undo() }
-    @objc private func redoAction() { canvas.redo() }
+    @objc private func undoAction() {
+        canvas.undo()
+        window?.makeFirstResponder(canvas)
+    }
+
+    @objc private func redoAction() {
+        canvas.redo()
+        window?.makeFirstResponder(canvas)
+    }
 
     @objc private func copyAction() {
         guard let image = canvas.flattenedImage() else { return NSSound.beep() }

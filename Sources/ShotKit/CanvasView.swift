@@ -23,6 +23,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
 
     var onCopy: (() -> Void)?
     var onSave: (() -> Void)?
+    var onClose: (() -> Void)?
 
     private var displayImageCache: (width: Int, height: Int, image: CGImage)?
     private var draft: Shape?
@@ -210,6 +211,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     // MARK: Keyboard
 
     override func keyDown(with event: NSEvent) {
+        if performShortcut(for: event) { return }
         switch event.keyCode {
         case 51, 117:  // delete, forward delete
             document.deleteSelected()
@@ -220,17 +222,28 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard textField == nil,
-              event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command)
-        else { return super.performKeyEquivalent(with: event) }
-        let shortcut = EditorShortcut.resolve(
-            characters: event.charactersIgnoringModifiers, shift: event.modifierFlags.contains(.shift))
+        performShortcut(for: event) || super.performKeyEquivalent(with: event)
+    }
+
+    /// While text is being typed only ⌘W acts: the other shortcuts, and Ctrl+W (delete word), belong to the field.
+    private func performShortcut(for event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        var modifiers: EditorShortcut.Modifiers = []
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+
+        guard let shortcut = EditorShortcut.resolve(
+            characters: event.charactersIgnoringModifiers, modifiers: modifiers)
+        else { return false }
+        if textField != nil, !(shortcut == .close && modifiers.contains(.command)) { return false }
+
         switch shortcut {
         case .undo: undo()
         case .redo: redo()
         case .copy: onCopy?()
         case .save: onSave?()
-        case nil: return super.performKeyEquivalent(with: event)
+        case .close: onClose?()
         }
         return true
     }
