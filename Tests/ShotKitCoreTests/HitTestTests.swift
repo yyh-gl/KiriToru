@@ -55,6 +55,13 @@ import Testing
         #expect(ellipse.contains(point, tolerance: 5, fontSize: 16) == expected)
     }
 
+    @Test func degenerateEllipseIsHitNearItsLine() {
+        let flat = Shape.ellipse(CGRect(x: 0, y: 10, width: 0, height: 100))
+
+        #expect(flat.contains(CGPoint(x: 3, y: 50), tolerance: 5, fontSize: 16))
+        #expect(!flat.contains(CGPoint(x: 30, y: 50), tolerance: 5, fontSize: 16))
+    }
+
     private let text = Shape.text(origin: CGPoint(x: 10, y: 10), string: "Hello")
 
     @Test(arguments: [

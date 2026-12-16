@@ -86,6 +86,17 @@ import Testing
             == .arrow(start: CGPoint(x: 10, y: 195), end: CGPoint(x: 110, y: 195)))
     }
 
+    @Test func movingWithoutSelectionChangesNothing() {
+        var document = AnnotationDocument()
+        document.add(rect, style: .default)
+        document.select(at: CGPoint(x: 50, y: 50), tolerance: 5)
+        let before = document
+
+        document.moveSelected(by: CGVector(dx: 10, dy: 10))
+
+        #expect(document == before)
+    }
+
     @Test func settingTextReplacesTheStringOfATextAnnotation() {
         var document = AnnotationDocument()
         let id = document.add(.text(origin: CGPoint(x: 5, y: 6), string: ""), style: .default)

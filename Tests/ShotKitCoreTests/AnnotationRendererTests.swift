@@ -36,6 +36,45 @@ import Testing
         #expect(belowAndRight == 0)
     }
 
+    @Test func japaneseTextIsDrawnWithFontFallback() {
+        let pixels = render(.text(origin: CGPoint(x: 10, y: 10), string: "日本語"), width: 200, height: 100)
+
+        #expect(redPixelCount(in: pixels, x: 10...120, y: 10..<60) > 100)
+    }
+
+    @Test func customColorIsUsedForDrawing() {
+        let blue = Style(color: RGBA(red: 0, green: 0, blue: 1), lineWidth: 6, fontSize: 28)
+        let base = TestImages.solid(width: 100, height: 100)
+        let annotation = Annotation(shape: .rectangle(CGRect(x: 10, y: 10, width: 80, height: 80)), style: blue)
+
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [annotation])!)
+
+        #expect(pixels[50, 10].blue > 0.9 && pixels[50, 10].red < 0.1)
+    }
+
+    @Test func laterAnnotationsAreDrawnOnTopOfEarlierOnes() {
+        let base = TestImages.solid(width: 100, height: 100)
+        let blue = Style(color: RGBA(red: 0, green: 0, blue: 1), lineWidth: 20, fontSize: 28)
+        let red = Style(color: .red, lineWidth: 20, fontSize: 28)
+        let line = Shape.arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 90, y: 50))
+
+        let image = AnnotationRenderer.render(
+            base, annotations: [Annotation(shape: line, style: blue), Annotation(shape: line, style: red)])!
+
+        #expect(PixelBuffer(image)[40, 50].isRed)
+    }
+
+    @Test func shapesExtendingBeyondTheImageAreClippedWithoutChangingItsSize() {
+        let base = TestImages.solid(width: 100, height: 100)
+        let annotation = Annotation(shape: .ellipse(CGRect(x: -50, y: -50, width: 300, height: 300)), style: style)
+
+        let image = AnnotationRenderer.render(base, annotations: [annotation])
+
+        #expect(image?.width == 100)
+        #expect(image?.height == 100)
+        #expect(image.map { PixelBuffer($0)[50, 50].isWhite } == true)
+    }
+
     @Test func textIsDrawnUprightNotMirrored() {
         let size = TextMetrics.size(of: "T", fontSize: 80)
         let pixels = render(.text(origin: CGPoint(x: 20, y: 20), string: "T"), width: 200, height: 200)
