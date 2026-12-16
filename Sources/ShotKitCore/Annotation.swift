@@ -35,4 +35,10 @@ public struct Annotation: Equatable, Identifiable, Sendable {
     public let id: UUID
     public var shape: Shape
     public var style: Style
+
+    public init(id: UUID = UUID(), shape: Shape, style: Style) {
+        self.id = id
+        self.shape = shape
+        self.style = style
+    }
 }

@@ -23,6 +23,26 @@ import Testing
     }
 
     @Test(arguments: [
+        (Shape.arrow(start: CGPoint(x: 90, y: 70), end: CGPoint(x: 10, y: 20)), CGRect(x: 10, y: 20, width: 80, height: 50)),
+        (Shape.rectangle(CGRect(x: 1, y: 2, width: 10, height: 20)), CGRect(x: 1, y: 2, width: 10, height: 20)),
+        (Shape.ellipse(CGRect(x: 1, y: 2, width: 10, height: 20)), CGRect(x: 1, y: 2, width: 10, height: 20)),
+    ])
+    func boundsEnclosesTheShapeGeometry(shape: Shape, expected: CGRect) {
+        #expect(shape.bounds(fontSize: 20) == expected)
+    }
+
+    @Test func textBoundsStartAtTheOriginAndGrowWithFontSize() {
+        let shape = Shape.text(origin: CGPoint(x: 10, y: 20), string: "Hello")
+
+        let small = shape.bounds(fontSize: 20)
+        let large = shape.bounds(fontSize: 40)
+
+        #expect(small.origin == CGPoint(x: 10, y: 20))
+        #expect(small.width > 0 && small.height > 0)
+        #expect(large.width > small.width && large.height > small.height)
+    }
+
+    @Test(arguments: [
         (Shape.arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 10, y: 5)),
          Shape.arrow(start: CGPoint(x: 3, y: -2), end: CGPoint(x: 13, y: 3))),
         (Shape.rectangle(CGRect(x: 1, y: 2, width: 10, height: 20)),

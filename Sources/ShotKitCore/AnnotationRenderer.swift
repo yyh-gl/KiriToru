@@ -14,13 +14,20 @@ public enum AnnotationRenderer {
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         context.translateBy(x: 0, y: CGFloat(image.height))
         context.scaleBy(x: 1, y: -1)
+        draw(annotations, in: context)
+        return context.makeImage()
+    }
+
+    /// Draws `annotations` into a context whose user space already has its origin at the top-left
+    /// (y pointing down), so callers can scale and offset the context for live previews.
+    public static func draw(_ annotations: [Annotation], in context: CGContext) {
+        context.saveGState()
         context.setLineJoin(.round)
         context.setLineCap(.round)
-
         for annotation in annotations {
             draw(annotation, in: context)
         }
-        return context.makeImage()
+        context.restoreGState()
     }
 
     private static func drawArrow(from start: CGPoint, to end: CGPoint, lineWidth: CGFloat, in context: CGContext) {

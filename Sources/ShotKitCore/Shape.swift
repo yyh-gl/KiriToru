@@ -19,6 +19,14 @@ public enum Shape: Equatable, Sendable {
         }
     }
 
+    public func bounds(fontSize: CGFloat) -> CGRect {
+        switch self {
+        case let .arrow(start, end): Selection.rect(from: start, to: end)
+        case let .rectangle(rect), let .ellipse(rect): rect
+        case let .text(origin, string): CGRect(origin: origin, size: TextMetrics.size(of: string, fontSize: fontSize))
+        }
+    }
+
     public func translated(by vector: CGVector) -> Shape {
         func moved(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + vector.dx, y: point.y + vector.dy) }
         switch self {
@@ -37,10 +45,8 @@ public enum Shape: Equatable, Sendable {
             Shape.distance(from: point, toOutlineOf: rect) <= tolerance
         case let .ellipse(rect):
             Shape.distance(from: point, toEllipseOutlineIn: rect) <= tolerance
-        case let .text(origin, string):
-            CGRect(origin: origin, size: TextMetrics.size(of: string, fontSize: fontSize))
-                .insetBy(dx: -tolerance, dy: -tolerance)
-                .contains(point)
+        case .text:
+            bounds(fontSize: fontSize).insetBy(dx: -tolerance, dy: -tolerance).contains(point)
         }
     }
 

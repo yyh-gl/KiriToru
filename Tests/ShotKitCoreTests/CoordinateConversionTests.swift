@@ -56,6 +56,17 @@ import Testing
         #expect(pixels == CGRect(x: 20, y: 41, width: 201, height: 101))
     }
 
+    @Test func overlaySelectionIsConvertedToTheCropRectOfTheCapturedImage() {
+        // オーバーレイのビュー（左下原点）上で (100, 100) から 200x50 を選択。ディスプレイは 1440x900、scale 2
+        let selection = CGRect(x: 100, y: 100, width: 200, height: 50)
+
+        let crop = CoordinateSpace.cropRect(
+            forOverlaySelection: selection, displaySize: CGSize(width: 1440, height: 900), scale: 2)
+
+        // 上端からの距離は 900 - 150 = 750pt → 1500px
+        #expect(crop == CGRect(x: 200, y: 1500, width: 400, height: 100))
+    }
+
     @Test func rectCompletelyOutsideTheDisplayIsEmpty() {
         let display = CGRect(x: 0, y: 0, width: 1440, height: 900)
         let pointRect = CGRect(x: 2000, y: 0, width: 100, height: 100)

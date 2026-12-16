@@ -7,6 +7,14 @@ public enum CoordinateSpace {
         CGRect(x: rect.minX, y: primaryHeight - rect.maxY, width: rect.width, height: rect.height)
     }
 
+    /// `selection` is in the overlay view's space (origin bottom-left, covering the whole display);
+    /// the result is the rect to crop out of the image captured from that display.
+    public static func cropRect(forOverlaySelection selection: CGRect, displaySize: CGSize, scale: CGFloat) -> CGRect {
+        let topLeft = topLeftRect(fromBottomLeft: selection, primaryHeight: displaySize.height)
+        return pixelRect(
+            forPointRect: topLeft, inDisplay: CGRect(origin: .zero, size: displaySize), scale: scale)
+    }
+
     /// `pointRect` and `display` are both in the top-left global space; the result is in
     /// the pixel space of the image captured from `display`.
     public static func pixelRect(forPointRect pointRect: CGRect, inDisplay display: CGRect, scale: CGFloat) -> CGRect {
