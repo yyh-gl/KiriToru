@@ -200,16 +200,14 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         guard textField == nil,
               event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command)
         else { return super.performKeyEquivalent(with: event) }
-        let shifted = event.modifierFlags.contains(.shift)
-        switch event.charactersIgnoringModifiers {
-        case "z":
-            if shifted { redo() } else { undo() }
-        case "c":
-            onCopy?()
-        case "s":
-            onSave?()
-        default:
-            return super.performKeyEquivalent(with: event)
+        let shortcut = EditorShortcut.resolve(
+            characters: event.charactersIgnoringModifiers, shift: event.modifierFlags.contains(.shift))
+        switch shortcut {
+        case .undo: undo()
+        case .redo: redo()
+        case .copy: onCopy?()
+        case .save: onSave?()
+        case nil: return super.performKeyEquivalent(with: event)
         }
         return true
     }
