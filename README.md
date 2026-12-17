@@ -30,7 +30,7 @@ sandbox外では`swift build`・`swift test`も使える（`Package.swift`）。
 1. 「キーチェーンアクセス」アプリを開く（Spotlightで「キーチェーンアクセス」と検索するか、Finderの アプリケーション > ユーティリティ から起動）
 2. メニューバーで キーチェーンアクセス > 証明書アシスタント > 証明書を作成… を選ぶ
 3. ダイアログで以下を設定する
-   - 名前: `KiriToru Local`（他の名前でもよいが、下の`KIRITORU_SIGN_IDENTITY`と一致させる）
+   - 名前: `KiriToru`（他の名前でもよいが、下の`KIRITORU_SIGN_IDENTITY`と一致させる）
    - 本人確認の種類: 「自己署名のルート証明書」
    - 証明書の種類: 「コード署名」（デフォルトの「SSL」などのままにしない）
 4. 「続ける」を押す。鍵の長さや有効期限などの詳細設定は変更不要で、デフォルトのまま「作成」まで進めてよい
@@ -42,14 +42,14 @@ sandbox外では`swift build`・`swift test`も使える（`Package.swift`）。
    security find-identity -v -p codesigning
    ```
 
-   一覧に`KiriToru Local`が表示されれば準備完了
+   一覧に`KiriToru`が表示されれば準備完了
 
-   **表示されない場合**: 自己署名のルート証明書は既定では信頼されておらず、`find-identity`の対象から外れる。キーチェーンアクセスで「ログイン」キーチェーンの証明書一覧から`KiriToru Local`をダブルクリックし、「信頼」の項目を開いて「この証明書を使用するとき:」を「常に信頼」に変更する。ウィンドウを閉じるとログインパスワードを求められるので入力して「変更を許可」を選び、`security find-identity -v -p codesigning`を再実行して確認する
+   **表示されない場合**: 自己署名のルート証明書は既定では信頼されておらず、`find-identity`の対象から外れる。キーチェーンアクセスで「ログイン」キーチェーンの証明書一覧から`KiriToru`をダブルクリックし、「信頼」の項目を開いて「この証明書を使用するとき:」を「常に信頼」に変更する。ウィンドウを閉じるとログインパスワードを求められるので入力して「変更を許可」を選び、`security find-identity -v -p codesigning`を再実行して確認する
 
 ### 証明書を使ってビルドする
 
 ```
-KIRITORU_SIGN_IDENTITY="KiriToru Local" scripts/build.sh
+KIRITORU_SIGN_IDENTITY="KiriToru" scripts/build.sh
 ```
 
 証明書を切り替えた直後は署名（バイナリの識別）が変わるため、画面収録の許可が一度外れる。システム設定 > プライバシーとセキュリティ > 画面収録 で再度許可し、KiriToruを再起動する。以降は同じ証明書で署名し続ける限り、再ビルドしても許可は外れない。
