@@ -149,4 +149,102 @@ import Testing
         #expect(pixels[5, 5].isWhite)
         #expect(pixels[80, 80].isWhite)
     }
+
+    @Test func mosaicHidesDetailInsideItsRectangleAndLeavesTheRestUntouched() {
+        let base = TestImages.checkerboard(width: 160, height: 160)
+        let mosaic = Annotation(shape: .mosaic(CGRect(x: 40, y: 50, width: 60, height: 30)), style: style)
+
+        let original = PixelBuffer(base)
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [mosaic])!)
+
+        for y in 0..<160 {
+            for x in 0..<160 {
+                if (40..<100).contains(x), (50..<80).contains(y) {
+                    #expect(abs(pixels[x, y].red - 0.5) < 0.2, "inside (\(x), \(y))")
+                } else {
+                    #expect(pixels[x, y] == original[x, y], "outside (\(x), \(y))")
+                }
+            }
+        }
+    }
+
+    @Test func mosaicShowsTheColorsOfThePlaceItCovers() {
+        let base = TestImages.make(width: 96, height: 96) { _, y in
+            y < 48 ? Pixel(red: 1, green: 0, blue: 0, alpha: 1) : Pixel(red: 0, green: 0, blue: 1, alpha: 1)
+        }
+        let mosaic = Annotation(shape: .mosaic(CGRect(x: 0, y: 0, width: 96, height: 96)), style: style)
+
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [mosaic])!)
+
+        #expect(pixels[48, 10].red > 0.8 && pixels[48, 10].blue < 0.2)
+        #expect(pixels[48, 85].blue > 0.8 && pixels[48, 85].red < 0.2)
+    }
+
+    @Test func mosaicDoesNotLetTheOriginalShowThroughATranslucentImage() {
+        let base = TestImages.make(width: 96, height: 96) { x, _ in
+            Pixel(red: 0, green: 0, blue: 0, alpha: x.isMultiple(of: 2) ? 1 : 0)
+        }
+        let mosaic = Annotation(shape: .mosaic(CGRect(x: 0, y: 0, width: 96, height: 96)), style: style)
+
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [mosaic])!)
+
+        // 隣り合う列は、元の画像では不透明と透明。隠れていれば同じブロックの同じ色になる
+        for x in stride(from: 0, to: 96, by: 2) {
+            #expect(pixels[x, 48] == pixels[x + 1, 48], "x = \(x)")
+        }
+        #expect(pixels[48, 48].alpha > 0.3 && pixels[48, 48].alpha < 0.7)
+    }
+
+    @Test func mosaicFullyHidesPixelsItsEdgesOnlyPartlyCover() {
+        let base = TestImages.checkerboard(width: 160, height: 160)
+        let mosaic = Annotation(
+            shape: .mosaic(CGRect(x: 40.9, y: 50.9, width: 58.2, height: 28.2)), style: style)
+
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [mosaic])!)
+
+        for x in 40..<100 {
+            #expect(abs(pixels[x, 50].red - 0.5) < 0.2, "top (\(x))")
+            #expect(abs(pixels[x, 79].red - 0.5) < 0.2, "bottom (\(x))")
+        }
+        for y in 50..<80 {
+            #expect(abs(pixels[40, y].red - 0.5) < 0.2, "left (\(y))")
+            #expect(abs(pixels[99, y].red - 0.5) < 0.2, "right (\(y))")
+        }
+    }
+
+    @Test func mosaicReachesTheFarEdgesOfAnImageThatIsNotAMultipleOfTheBlockSize() {
+        let base = TestImages.checkerboard(width: 170, height: 130)
+        let mosaic = Annotation(shape: .mosaic(CGRect(x: 0, y: 0, width: 170, height: 130)), style: style)
+
+        let pixels = PixelBuffer(AnnotationRenderer.render(base, annotations: [mosaic])!)
+
+        #expect((0..<130).allSatisfy { abs(pixels[169, $0].red - 0.5) < 0.2 })
+        #expect((0..<170).allSatisfy { abs(pixels[$0, 129].red - 0.5) < 0.2 })
+    }
+
+    @Test func mosaicExtendingBeyondTheImageHidesThePartInsideIt() {
+        let base = TestImages.checkerboard(width: 100, height: 100)
+        let mosaic = Annotation(shape: .mosaic(CGRect(x: 60, y: -50, width: 300, height: 100)), style: style)
+
+        let image = AnnotationRenderer.render(base, annotations: [mosaic])!
+        let pixels = PixelBuffer(image)
+
+        #expect(image.width == 100 && image.height == 100)
+        #expect((0..<50).allSatisfy { abs(pixels[99, $0].red - 0.5) < 0.2 })
+        #expect(pixels[99, 50] == PixelBuffer(base)[99, 50])
+    }
+
+    @Test func mosaicHidesEarlierAnnotationsButNotLaterOnes() {
+        let base = TestImages.solid(width: 100, height: 100)
+        let line = Annotation(
+            shape: .arrow(start: CGPoint(x: 10, y: 50), end: CGPoint(x: 90, y: 50)),
+            style: Style(color: .red, lineWidth: 8, fontSize: 28))
+        let mosaic = Annotation(shape: .mosaic(CGRect(x: 0, y: 0, width: 100, height: 100)), style: style)
+
+        let hidden = PixelBuffer(AnnotationRenderer.render(base, annotations: [line, mosaic])!)
+        let visible = PixelBuffer(AnnotationRenderer.render(base, annotations: [mosaic, line])!)
+
+        #expect(hidden[60, 50].isWhite)
+        #expect(visible[60, 50].isRed)
+    }
 }

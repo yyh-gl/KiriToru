@@ -9,6 +9,8 @@ public final class MosaicSource {
         self.image = image
     }
 
+    var bounds: CGRect { CGRect(x: 0, y: 0, width: image.width, height: image.height) }
+
     /// The image reduced to one pixel per block, or nil if it could not be created.
     func blocks(ofSize blockSize: Int) -> CGImage? {
         if let cached = blocksBySize[blockSize] { return cached }

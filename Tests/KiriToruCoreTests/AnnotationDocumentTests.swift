@@ -235,4 +235,20 @@ import Testing
         #expect(document.annotations.map(\.id) == [first, second])
         #expect(document.selectedID == second)
     }
+
+    @Test func aMosaicPickedByItsInteriorCanBeMovedAndRestored() {
+        var document = AnnotationDocument()
+        let mosaic = Shape.mosaic(CGRect(x: 0, y: 0, width: 100, height: 100))
+        let id = document.add(mosaic, style: .default)
+        document.select(at: CGPoint(x: 300, y: 300), tolerance: 5)
+
+        document.select(at: CGPoint(x: 50, y: 50), tolerance: 5)
+        #expect(document.selectedID == id)
+
+        document.moveSelected(by: CGVector(dx: 10, dy: 20))
+        #expect(document.annotations.first?.shape == .mosaic(CGRect(x: 10, y: 20, width: 100, height: 100)))
+
+        document.undo()
+        #expect(document.annotations.first?.shape == mosaic)
+    }
 }

@@ -38,6 +38,19 @@ import Testing
         #expect(rectangle.contains(point, tolerance: 5, fontSize: 16) == expected)
     }
 
+    private let mosaic = Shape.mosaic(CGRect(x: 10, y: 20, width: 100, height: 50))
+
+    @Test(arguments: [
+        (CGPoint(x: 60, y: 44), true),
+        (CGPoint(x: 10, y: 20), true),
+        (CGPoint(x: 6, y: 44), true),
+        (CGPoint(x: 4, y: 44), false),
+        (CGPoint(x: 60, y: 76), false),
+    ])
+    func mosaicIsHitAnywhereInsideIt(point: CGPoint, expected: Bool) {
+        #expect(mosaic.contains(point, tolerance: 5, fontSize: 16) == expected)
+    }
+
     private let ellipse = Shape.ellipse(CGRect(x: 0, y: 0, width: 200, height: 100))
 
     @Test(arguments: [

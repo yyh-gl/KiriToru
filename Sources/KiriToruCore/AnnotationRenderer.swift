@@ -13,18 +13,19 @@ public enum AnnotationRenderer {
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         context.translateBy(x: 0, y: CGFloat(image.height))
         context.scaleBy(x: 1, y: -1)
-        draw(annotations, in: context)
+        draw(annotations, mosaic: MosaicSource(image: image), in: context)
         return context.makeImage()
     }
 
     /// Draws `annotations` into a context whose user space already has its origin at the top-left
-    /// (y pointing down), so callers can scale and offset the context for live previews.
-    public static func draw(_ annotations: [Annotation], in context: CGContext) {
+    /// (y pointing down), so callers can scale and offset the context for live previews. Mosaics replace the
+    /// pixels under them, so draw into a transparency layer when anything but the image lies below.
+    public static func draw(_ annotations: [Annotation], mosaic: MosaicSource, in context: CGContext) {
         context.saveGState()
         context.setLineJoin(.round)
         context.setLineCap(.round)
         for annotation in annotations {
-            draw(annotation, in: context)
+            draw(annotation, mosaic: mosaic, in: context)
         }
         context.restoreGState()
     }
@@ -63,7 +64,7 @@ public enum AnnotationRenderer {
         context.fillPath()
     }
 
-    private static func draw(_ annotation: Annotation, in context: CGContext) {
+    private static func draw(_ annotation: Annotation, mosaic: MosaicSource, in context: CGContext) {
         let color = annotation.style.color
         context.setStrokeColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
         context.setFillColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
@@ -78,7 +79,27 @@ public enum AnnotationRenderer {
             drawArrow(from: start, to: end, lineWidth: annotation.style.lineWidth, in: context)
         case let .text(origin, string):
             drawText(string, at: origin, annotation: annotation, in: context)
+        case let .mosaic(rect):
+            drawMosaic(mosaic, blockSize: annotation.style.mosaicBlockSize, in: rect, of: context)
         }
+    }
+
+    private static func drawMosaic(_ mosaic: MosaicSource, blockSize: Int, in rect: CGRect, of context: CGContext) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.clip(to: rect.integral)
+        guard let blocks = mosaic.blocks(ofSize: blockSize) else {
+            // Skipping the mosaic would expose what it was placed to hide.
+            context.setFillColor(red: 0, green: 0, blue: 0, alpha: 1)
+            context.fill(mosaic.bounds)
+            return
+        }
+        // Normal blending would let the original show through wherever the image is translucent.
+        context.setBlendMode(.copy)
+        context.interpolationQuality = .none
+        context.translateBy(x: 0, y: mosaic.bounds.height)
+        context.scaleBy(x: 1, y: -1)
+        context.draw(blocks, in: mosaic.bounds)
     }
 
     /// `origin` is the top-left of the text's bounding box (the same box used for hit testing).
