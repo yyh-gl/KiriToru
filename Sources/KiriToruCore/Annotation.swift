@@ -18,6 +18,9 @@ public struct RGBA: Equatable, Sendable {
 }
 
 public struct Style: Equatable, Sendable {
+    private static let minimumMosaicBlockSize = 16
+    private static let mosaicBlockSizePerLineWidth: CGFloat = 6
+
     public var color: RGBA
     public var lineWidth: CGFloat
     public var fontSize: CGFloat
@@ -26,6 +29,12 @@ public struct Style: Equatable, Sendable {
         self.color = color
         self.lineWidth = lineWidth
         self.fontSize = fontSize
+    }
+
+    /// The side of a mosaic block in image pixels. A block has to stay about as large as a letter of ordinary
+    /// Retina text, or the text can still be read.
+    var mosaicBlockSize: Int {
+        max(Self.minimumMosaicBlockSize, Int(lineWidth * Self.mosaicBlockSizePerLineWidth))
     }
 
     public static let `default` = Style(color: .red, lineWidth: 4, fontSize: 28)
