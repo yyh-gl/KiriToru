@@ -24,6 +24,19 @@ public struct AnnotationDocument: Equatable, Sendable {
         }?.id
     }
 
+    /// The frontmost text at `point`. Text under a mosaic is left out, because opening it would show what the
+    /// mosaic hides. Outlines in front of a text don't hide it, so they don't block it.
+    public func editableText(at point: CGPoint, tolerance: CGFloat) -> Annotation? {
+        let frontmost = annotations.last {
+            switch $0.shape {
+            case .text, .mosaic: $0.shape.contains(point, tolerance: tolerance, fontSize: $0.style.fontSize)
+            case .arrow, .rectangle, .ellipse: false
+            }
+        }
+        guard case .text = frontmost?.shape else { return nil }
+        return frontmost
+    }
+
     public mutating func deleteSelected() {
         guard let selectedID else { return }
         recordUndoPoint()

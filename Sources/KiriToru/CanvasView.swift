@@ -211,11 +211,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func textAnnotation(at point: CGPoint) -> Annotation? {
-        document.annotations.last { annotation in
-            guard case .text = annotation.shape else { return false }
-            return annotation.shape.contains(
-                point, tolerance: Self.selectionTolerance / mapping.scale, fontSize: annotation.style.fontSize)
-        }
+        document.editableText(at: point, tolerance: Self.selectionTolerance / mapping.scale)
     }
 
     // MARK: Keyboard

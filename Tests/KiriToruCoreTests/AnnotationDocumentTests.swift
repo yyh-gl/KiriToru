@@ -251,4 +251,32 @@ import Testing
         document.undo()
         #expect(document.annotations.first?.shape == mosaic)
     }
+
+    private let text = Shape.text(origin: CGPoint(x: 10, y: 10), string: "secret")
+    private let cover = CGRect(x: 0, y: 0, width: 200, height: 60)
+
+    @Test func textHiddenUnderAMosaicCannotBeOpenedForEditing() {
+        var document = AnnotationDocument()
+        document.add(text, style: .default)
+        document.add(.mosaic(cover), style: .default)
+
+        #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5) == nil)
+    }
+
+    @Test func textPlacedOverAMosaicCanBeOpenedForEditing() {
+        var document = AnnotationDocument()
+        document.add(.mosaic(cover), style: .default)
+        let id = document.add(text, style: .default)
+
+        #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5)?.id == id)
+    }
+
+    @Test func outlinesInFrontOfATextDoNotBlockEditingIt() {
+        var document = AnnotationDocument()
+        let id = document.add(text, style: .default)
+        document.add(.rectangle(CGRect(x: 20, y: 0, width: 100, height: 60)), style: .default)
+
+        #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5)?.id == id)
+        #expect(document.editableText(at: CGPoint(x: 500, y: 500), tolerance: 5) == nil)
+    }
 }
