@@ -106,8 +106,13 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         let mapping = mapping
         let shown = mapping.displayRect
 
+        var visible = document.annotations.filter { $0.id != editingID }
+        if let draft { visible.append(Annotation(shape: draft, style: style)) }
+        let hasMosaic = visible.contains { if case .mosaic = $0.shape { true } else { false } }
+
         // A mosaic replaces the pixels under it. In a layer of its own that is the image, not the window background.
-        context.beginTransparencyLayer(in: shown, auxiliaryInfo: nil)
+        // The layer costs a buffer as large as the image shown on every redraw, so it is used only when needed.
+        if hasMosaic { context.beginTransparencyLayer(in: shown, auxiliaryInfo: nil) }
         context.saveGState()
         context.interpolationQuality = .high
         context.translateBy(x: shown.minX, y: shown.maxY)
@@ -118,14 +123,12 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         context.saveGState()
         context.translateBy(x: shown.minX, y: shown.minY)
         context.scaleBy(x: mapping.scale, y: mapping.scale)
-        var visible = document.annotations.filter { $0.id != editingID }
-        if let draft { visible.append(Annotation(shape: draft, style: style)) }
 
         // What is outside the image is not exported, so don't preview it either.
         context.clip(to: CGRect(origin: .zero, size: mapping.imageSize))
         AnnotationRenderer.draw(visible, mosaic: mosaicSource, in: context)
         context.restoreGState()
-        context.endTransparencyLayer()
+        if hasMosaic { context.endTransparencyLayer() }
 
         context.saveGState()
         context.translateBy(x: shown.minX, y: shown.minY)
