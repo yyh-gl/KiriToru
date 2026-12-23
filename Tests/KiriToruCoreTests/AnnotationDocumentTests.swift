@@ -235,4 +235,48 @@ import Testing
         #expect(document.annotations.map(\.id) == [first, second])
         #expect(document.selectedID == second)
     }
+
+    @Test func aMosaicPickedByItsInteriorCanBeMovedAndRestored() {
+        var document = AnnotationDocument()
+        let mosaic = Shape.mosaic(CGRect(x: 0, y: 0, width: 100, height: 100))
+        let id = document.add(mosaic, style: .default)
+        document.select(at: CGPoint(x: 300, y: 300), tolerance: 5)
+
+        document.select(at: CGPoint(x: 50, y: 50), tolerance: 5)
+        #expect(document.selectedID == id)
+
+        document.moveSelected(by: CGVector(dx: 10, dy: 20))
+        #expect(document.annotations.first?.shape == .mosaic(CGRect(x: 10, y: 20, width: 100, height: 100)))
+
+        document.undo()
+        #expect(document.annotations.first?.shape == mosaic)
+    }
+
+    private let text = Shape.text(origin: CGPoint(x: 10, y: 10), string: "secret")
+    private let cover = CGRect(x: 0, y: 0, width: 200, height: 60)
+
+    @Test func textHiddenUnderAMosaicCannotBeOpenedForEditing() {
+        var document = AnnotationDocument()
+        document.add(text, style: .default)
+        document.add(.mosaic(cover), style: .default)
+
+        #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5) == nil)
+    }
+
+    @Test func textPlacedOverAMosaicCanBeOpenedForEditing() {
+        var document = AnnotationDocument()
+        document.add(.mosaic(cover), style: .default)
+        let id = document.add(text, style: .default)
+
+        #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5)?.id == id)
+    }
+
+    @Test func outlinesInFrontOfATextDoNotBlockEditingIt() {
+        var document = AnnotationDocument()
+        let id = document.add(text, style: .default)
+        document.add(.rectangle(CGRect(x: 20, y: 0, width: 100, height: 60)), style: .default)
+
+        #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5)?.id == id)
+        #expect(document.editableText(at: CGPoint(x: 500, y: 500), tolerance: 5) == nil)
+    }
 }

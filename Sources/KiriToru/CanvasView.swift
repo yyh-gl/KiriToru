@@ -25,6 +25,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     var onSave: (() -> Void)?
     var onClose: (() -> Void)?
 
+    private let mosaicSource: MosaicSource
     private var displayImageCache: (width: Int, height: Int, image: CGImage)?
     private var draft: Shape?
     private var dragStart: CGPoint?
@@ -38,6 +39,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
 
     init(image: CGImage) {
         baseImage = image
+        mosaicSource = MosaicSource(image: image)
         super.init(frame: .zero)
     }
 
@@ -104,6 +106,13 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         let mapping = mapping
         let shown = mapping.displayRect
 
+        var visible = document.annotations.filter { $0.id != editingID }
+        if let draft { visible.append(Annotation(shape: draft, style: style)) }
+        let hasMosaic = visible.contains { if case .mosaic = $0.shape { true } else { false } }
+
+        // A mosaic replaces the pixels under it. In a layer of its own that is the image, not the window background.
+        // The layer costs a buffer as large as the image shown on every redraw, so it is used only when needed.
+        if hasMosaic { context.beginTransparencyLayer(in: shown, auxiliaryInfo: nil) }
         context.saveGState()
         context.interpolationQuality = .high
         context.translateBy(x: shown.minX, y: shown.maxY)
@@ -114,15 +123,16 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         context.saveGState()
         context.translateBy(x: shown.minX, y: shown.minY)
         context.scaleBy(x: mapping.scale, y: mapping.scale)
-        var visible = document.annotations.filter { $0.id != editingID }
-        if let draft { visible.append(Annotation(shape: draft, style: style)) }
 
         // What is outside the image is not exported, so don't preview it either.
-        context.saveGState()
         context.clip(to: CGRect(origin: .zero, size: mapping.imageSize))
-        AnnotationRenderer.draw(visible, in: context)
+        AnnotationRenderer.draw(visible, mosaic: mosaicSource, in: context)
         context.restoreGState()
+        if hasMosaic { context.endTransparencyLayer() }
 
+        context.saveGState()
+        context.translateBy(x: shown.minX, y: shown.minY)
+        context.scaleBy(x: mapping.scale, y: mapping.scale)
         drawSelectionHighlight(in: context, scale: mapping.scale)
         context.restoreGState()
     }
@@ -156,7 +166,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
             dragBegan = false
         case .text:
             beginTextEdit(at: point, existing: nil)
-        case .arrow, .rectangle, .ellipse:
+        case .arrow, .rectangle, .ellipse, .mosaic:
             dragStart = point
         }
         needsDisplay = true
@@ -193,7 +203,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         switch shape {
         case let .arrow(start, end):
             hypot(end.x - start.x, end.y - start.y) >= Self.minimumArrowLength
-        case let .rectangle(rect), let .ellipse(rect):
+        case let .rectangle(rect), let .ellipse(rect), let .mosaic(rect):
             Selection.isCapturable(rect)
         case .text:
             true
@@ -201,11 +211,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func textAnnotation(at point: CGPoint) -> Annotation? {
-        document.annotations.last { annotation in
-            guard case .text = annotation.shape else { return false }
-            return annotation.shape.contains(
-                point, tolerance: Self.selectionTolerance / mapping.scale, fontSize: annotation.style.fontSize)
-        }
+        document.editableText(at: point, tolerance: Self.selectionTolerance / mapping.scale)
     }
 
     // MARK: Keyboard

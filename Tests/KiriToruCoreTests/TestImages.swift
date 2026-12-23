@@ -7,6 +7,7 @@ struct Pixel: Equatable {
     var alpha: Double
 
     static let white = Pixel(red: 1, green: 1, blue: 1, alpha: 1)
+    static let black = Pixel(red: 0, green: 0, blue: 0, alpha: 1)
 
     var isRed: Bool { red > 0.9 && green < 0.35 && blue < 0.35 }
     var isWhite: Bool { red > 0.99 && green > 0.99 && blue > 0.99 }
@@ -55,5 +56,24 @@ enum TestImages {
         context.setFillColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         return context.makeImage()!
+    }
+
+    /// An sRGB image whose pixels are chosen by `color`, with (0, 0) at the top-left corner.
+    static func make(width: Int, height: Int, color: (_ x: Int, _ y: Int) -> Pixel) -> CGImage {
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        for y in 0..<height {
+            for x in 0..<width {
+                let pixel = color(x, y)
+                context.setFillColor(red: pixel.red, green: pixel.green, blue: pixel.blue, alpha: pixel.alpha)
+                context.fill(CGRect(x: x, y: height - 1 - y, width: 1, height: 1))
+            }
+        }
+        return context.makeImage()!
+    }
+
+    static func checkerboard(width: Int, height: Int) -> CGImage {
+        make(width: width, height: height) { x, y in (x + y).isMultiple(of: 2) ? .white : .black }
     }
 }

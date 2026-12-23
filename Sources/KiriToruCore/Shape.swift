@@ -1,7 +1,7 @@
 import CoreGraphics
 
 public enum Tool: Equatable, Sendable {
-    case arrow, rectangle, ellipse, text
+    case arrow, rectangle, ellipse, text, mosaic
 }
 
 public enum Shape: Equatable, Sendable {
@@ -9,6 +9,7 @@ public enum Shape: Equatable, Sendable {
     case rectangle(CGRect)
     case ellipse(CGRect)
     case text(origin: CGPoint, string: String)
+    case mosaic(CGRect)
 
     /// The shape a drag from `start` to `end` draws with `tool`. Text isn't dragged out: it is typed
     /// into a field placed at a click, so the text tool yields nil.
@@ -17,6 +18,7 @@ public enum Shape: Equatable, Sendable {
         case .arrow: .arrow(start: start, end: end)
         case .rectangle: .rectangle(Selection.rect(from: start, to: end))
         case .ellipse: .ellipse(Selection.rect(from: start, to: end))
+        case .mosaic: .mosaic(Selection.rect(from: start, to: end))
         case .text: nil
         }
     }
@@ -24,7 +26,7 @@ public enum Shape: Equatable, Sendable {
     public func bounds(fontSize: CGFloat) -> CGRect {
         switch self {
         case let .arrow(start, end): Selection.rect(from: start, to: end)
-        case let .rectangle(rect), let .ellipse(rect): rect
+        case let .rectangle(rect), let .ellipse(rect), let .mosaic(rect): rect
         case let .text(origin, string): CGRect(origin: origin, size: TextMetrics.size(of: string, fontSize: fontSize))
         }
     }
@@ -35,6 +37,7 @@ public enum Shape: Equatable, Sendable {
         case let .arrow(start, end): return .arrow(start: moved(start), end: moved(end))
         case let .rectangle(rect): return .rectangle(rect.offsetBy(dx: vector.dx, dy: vector.dy))
         case let .ellipse(rect): return .ellipse(rect.offsetBy(dx: vector.dx, dy: vector.dy))
+        case let .mosaic(rect): return .mosaic(rect.offsetBy(dx: vector.dx, dy: vector.dy))
         case let .text(origin, string): return .text(origin: moved(origin), string: string)
         }
     }
@@ -47,7 +50,7 @@ public enum Shape: Equatable, Sendable {
             Shape.distance(from: point, toOutlineOf: rect) <= tolerance
         case let .ellipse(rect):
             Shape.distance(from: point, toEllipseOutlineIn: rect) <= tolerance
-        case .text:
+        case .text, .mosaic:
             bounds(fontSize: fontSize).insetBy(dx: -tolerance, dy: -tolerance).contains(point)
         }
     }

@@ -15,7 +15,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         Thickness(title: "太", lineWidth: 8, fontSize: 44),
     ]
     private static let tools: [(title: String, tool: Tool?)] = [
-        ("選択", nil), ("矢印", .arrow), ("四角", .rectangle), ("丸", .ellipse), ("文字", .text),
+        ("選択", nil), ("矢印", .arrow), ("四角", .rectangle), ("丸", .ellipse), ("文字", .text), ("モザイク", .mosaic),
     ]
     private static let toolbarHeight: CGFloat = 44
 
