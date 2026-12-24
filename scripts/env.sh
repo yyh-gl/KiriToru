@@ -10,10 +10,11 @@ BUILD="$ROOT/.build/scripts"
 DEVELOPER_DIR_SELECTED="$(xcode-select -p)"
 if [[ "$DEVELOPER_DIR_SELECTED" == */CommandLineTools ]]; then
   DEV="$DEVELOPER_DIR_SELECTED/Library/Developer"
+  FRAMEWORKS="$DEV/Frameworks"
 else
   DEV="$DEVELOPER_DIR_SELECTED/Platforms/MacOSX.platform/Developer"
+  FRAMEWORKS="$DEV/Library/Frameworks"
 fi
-FRAMEWORKS="$DEV/Frameworks"
 DEV_LIB="$DEV/usr/lib"
 TOOLCHAIN_DIR="$(dirname "$(dirname "$(xcrun --find swiftc 2>/dev/null)")")"
 TESTING_PLUGINS="$TOOLCHAIN_DIR/lib/swift/host/plugins/testing"
