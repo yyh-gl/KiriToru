@@ -125,7 +125,8 @@ private final class OverlayView: NSView {
     }
 
     private func placeSizeLabel(for selection: CGRect) {
-        let text = "\(Int(selection.width * scale)) × \(Int(selection.height * scale))"
+        let crop = CoordinateSpace.cropRect(forOverlaySelection: selection, displaySize: bounds.size, scale: scale)
+        let text = "\(Int(crop.width)) × \(Int(crop.height))"
         let textSize = (text as NSString).size(withAttributes: [.font: Self.labelFont])
         var box = CGRect(
             x: selection.minX, y: selection.maxY + Self.labelGap,
