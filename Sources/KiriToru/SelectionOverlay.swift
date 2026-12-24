@@ -95,6 +95,9 @@ private final class OverlayView: NSView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// macOS may not activate the app right away, and without this the first drag would only activate it.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .crosshair)
     }
