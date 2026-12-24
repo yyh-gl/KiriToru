@@ -133,7 +133,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
                 red: Double(color.redComponent), green: Double(color.greenComponent),
                 blue: Double(color.blueComponent), alpha: Double(color.alphaComponent)),
             lineWidth: thickness.lineWidth, fontSize: thickness.fontSize)
-        window?.makeFirstResponder(canvas)
+        // Taking the focus from a text field commits its text, and the color panel sends many changes per drag:
+        // the first one would end the typing and the text would miss the color finally chosen.
+        if !canvas.isEditingText { window?.makeFirstResponder(canvas) }
     }
 
     @objc private func undoAction() {
