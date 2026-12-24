@@ -1,0 +1,50 @@
+name: Verify fix branches
+on:
+  push:
+    branches: [claude/project-thread-np0oyv]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        branch: [ci-macos-tests, fix-arrow-hit-area, fix-annotation-colors, fix-color-change-while-typing, fix-overlay-first-click, fix-selection-size-label, fix-atomic-save]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: claude/${{ matrix.branch }}
+          persist-credentials: false
+      - run: scripts/test.sh
+      - run: scripts/build.sh
+  colors-red:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: claude/fix-annotation-colors
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The new test must fail on the old renderer
+        run: |
+          git checkout origin/main -- Sources
+          if scripts/test.sh > out.txt 2>&1; then tail -20 out.txt; echo "unexpected pass"; exit 1; fi
+          grep -n "colorsStaySRGB" out.txt | head
+  merged:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git config user.name ci; git config user.email ci@example.invalid
+          for b in ci-macos-tests fix-arrow-hit-area fix-annotation-colors fix-color-change-while-typing fix-overlay-first-click fix-selection-size-label fix-atomic-save; do git merge --no-edit "origin/claude/$b"; done
+      - run: scripts/test.sh
+      - run: scripts/build.sh
