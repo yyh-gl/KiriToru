@@ -32,6 +32,8 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     private var lastDragPoint: CGPoint?
     private var dragBegan = false
 
+    var isEditingText: Bool { textField != nil }
+
     private var textField: NSTextField?
     private var textOrigin = CGPoint.zero
     private var editingID: UUID?
