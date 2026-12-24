@@ -52,6 +52,23 @@ import Testing
         #expect(pixels[50, 10].blue > 0.9 && pixels[50, 10].red < 0.1)
     }
 
+    @Test(arguments: [
+        Shape.rectangle(CGRect(x: 20, y: 50, width: 60, height: 60)),
+        Shape.ellipse(CGRect(x: 20, y: 50, width: 60, height: 60)),
+        Shape.arrow(start: CGPoint(x: 50, y: 0), end: CGPoint(x: 50, y: 100)),
+    ])
+    func colorsStaySRGBInADisplayP3Image(shape: Shape) {
+        let green = Style(color: RGBA(red: 0.2, green: 0.6, blue: 0.3), lineWidth: 10, fontSize: 28)
+        let base = TestImages.solid(width: 100, height: 120, space: CGColorSpace(name: CGColorSpace.displayP3)!)
+
+        let image = AnnotationRenderer.render(base, annotations: [Annotation(shape: shape, style: green)])!
+
+        let pixel = PixelBuffer(image)[50, 50]
+        #expect(abs(pixel.red - 0.2) < 0.02)
+        #expect(abs(pixel.green - 0.6) < 0.02)
+        #expect(abs(pixel.blue - 0.3) < 0.02)
+    }
+
     @Test func laterAnnotationsAreDrawnOnTopOfEarlierOnes() {
         let base = TestImages.solid(width: 100, height: 100)
         let blue = Style(color: RGBA(red: 0, green: 0, blue: 1), lineWidth: 20, fontSize: 28)

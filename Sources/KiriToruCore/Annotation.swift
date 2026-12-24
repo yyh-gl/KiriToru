@@ -15,6 +15,13 @@ public struct RGBA: Equatable, Sendable {
     }
 
     public static let red = RGBA(red: 1, green: 0.2, blue: 0.2)
+
+    /// The components are sRGB, so the color looks the same whatever color space it is drawn into.
+    var cgColor: CGColor {
+        CGColor(
+            colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+            components: [red, green, blue, alpha].map { CGFloat($0) })!
+    }
 }
 
 public struct Style: Equatable, Sendable {

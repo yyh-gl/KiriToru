@@ -65,9 +65,9 @@ public enum AnnotationRenderer {
     }
 
     private static func draw(_ annotation: Annotation, mosaic: MosaicSource, in context: CGContext) {
-        let color = annotation.style.color
-        context.setStrokeColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
-        context.setFillColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+        let color = annotation.style.color.cgColor
+        context.setStrokeColor(color)
+        context.setFillColor(color)
         context.setLineWidth(annotation.style.lineWidth)
 
         switch annotation.shape {
@@ -106,12 +106,9 @@ public enum AnnotationRenderer {
     private static func drawText(_ string: String, at origin: CGPoint, annotation: Annotation, in context: CGContext) {
         guard !string.isEmpty else { return }
         let font = TextMetrics.font(size: annotation.style.fontSize)
-        let color = annotation.style.color
         let attributes: [CFString: Any] = [
             kCTFontAttributeName: font,
-            kCTForegroundColorAttributeName: CGColor(
-                colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                components: [color.red, color.green, color.blue, color.alpha].map { CGFloat($0) })!,
+            kCTForegroundColorAttributeName: annotation.style.color.cgColor,
         ]
         let attributed = CFAttributedStringCreate(nil, string as CFString, attributes as CFDictionary)!
         let line = CTLineCreateWithAttributedString(attributed)
