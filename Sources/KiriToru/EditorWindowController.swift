@@ -169,7 +169,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             do {
-                try ImageCodec.pngData(from: image).write(to: url)
+                try ImageCodec.pngData(from: image).write(to: url, options: .atomic)
             } catch {
                 self?.present(error, message: "画像を保存できませんでした")
             }
