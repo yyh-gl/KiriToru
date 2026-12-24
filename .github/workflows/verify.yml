@@ -24,29 +24,30 @@ jobs:
         run: git checkout -qf origin/claude/ci-macos-tests && scripts/test.sh && scripts/build.sh
       - name: fix-arrow-hit-area
         if: '!cancelled()'
-        run: git checkout -qf origin/claude/fix-arrow-hit-area && bash scripts/test.sh && scripts/build.sh
+        run: git checkout -qf origin/claude/fix-arrow-hit-area && git checkout origin/claude/ci-macos-tests -- scripts && scripts/test.sh && scripts/build.sh
       - name: fix-annotation-colors
         if: '!cancelled()'
-        run: git checkout -qf origin/claude/fix-annotation-colors && bash scripts/test.sh && scripts/build.sh
+        run: git checkout -qf origin/claude/fix-annotation-colors && git checkout origin/claude/ci-macos-tests -- scripts && scripts/test.sh && scripts/build.sh
       - name: fix-color-change-while-typing
         if: '!cancelled()'
-        run: git checkout -qf origin/claude/fix-color-change-while-typing && bash scripts/test.sh && scripts/build.sh
+        run: git checkout -qf origin/claude/fix-color-change-while-typing && git checkout origin/claude/ci-macos-tests -- scripts && scripts/test.sh && scripts/build.sh
       - name: fix-overlay-first-click
         if: '!cancelled()'
-        run: git checkout -qf origin/claude/fix-overlay-first-click && bash scripts/test.sh && scripts/build.sh
+        run: git checkout -qf origin/claude/fix-overlay-first-click && git checkout origin/claude/ci-macos-tests -- scripts && scripts/test.sh && scripts/build.sh
       - name: fix-selection-size-label
         if: '!cancelled()'
-        run: git checkout -qf origin/claude/fix-selection-size-label && bash scripts/test.sh && scripts/build.sh
+        run: git checkout -qf origin/claude/fix-selection-size-label && git checkout origin/claude/ci-macos-tests -- scripts && scripts/test.sh && scripts/build.sh
       - name: fix-atomic-save
         if: '!cancelled()'
-        run: git checkout -qf origin/claude/fix-atomic-save && bash scripts/test.sh && scripts/build.sh
+        run: git checkout -qf origin/claude/fix-atomic-save && git checkout origin/claude/ci-macos-tests -- scripts && scripts/test.sh && scripts/build.sh
       - name: color test fails on the old renderer
         if: '!cancelled()'
         run: |
           git checkout -qf origin/claude/fix-annotation-colors
           git checkout origin/main -- Sources
+          git checkout origin/claude/ci-macos-tests -- scripts
           if bash scripts/test.sh > "$RUNNER_TEMP/out.txt" 2>&1; then echo "unexpected pass"; exit 1; fi
-          grep "colorsStaySRGB" "$RUNNER_TEMP/out.txt"
+          tail -5 "$RUNNER_TEMP/out.txt"; grep "colorsStaySRGB" "$RUNNER_TEMP/out.txt"
       - name: all merged
         if: '!cancelled()'
         run: |
