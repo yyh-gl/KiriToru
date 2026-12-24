@@ -31,37 +31,16 @@ public enum AnnotationRenderer {
     }
 
     private static func drawArrow(from start: CGPoint, to end: CGPoint, lineWidth: CGFloat, in context: CGContext) {
-        let (left, right) = ArrowGeometry.headPoints(start: start, end: end, lineWidth: lineWidth)
-        let neck = CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2)
-        let headLength = ArrowGeometry.headLength(arrowLength: hypot(end.x - start.x, end.y - start.y), lineWidth: lineWidth)
-        fillTaperedShaft(from: start, to: neck, widths: ArrowGeometry.shaftWidths(headLength: headLength), in: context)
+        let outlines = ArrowGeometry.outlines(start: start, end: end, lineWidth: lineWidth)
+        guard let shaft = outlines.first, let head = outlines.last else { return }
+        context.addPath(shaft)
+        context.fillPath()
 
         // A stroke in the fill color with round joins rounds the corners of the head.
+        let headLength = ArrowGeometry.headLength(arrowLength: hypot(end.x - start.x, end.y - start.y), lineWidth: lineWidth)
         context.setLineWidth(headLength * roundedHeadStrokeRatio)
-        context.move(to: end)
-        context.addLine(to: left)
-        context.addLine(to: right)
-        context.closePath()
+        context.addPath(head)
         context.drawPath(using: .fillStroke)
-    }
-
-    /// A thin tail swelling to the neck width (see `ArrowGeometry.shaftWidths`), which reads livelier than a uniform line.
-    private static func fillTaperedShaft(
-        from tail: CGPoint, to neck: CGPoint, widths: (tail: CGFloat, neck: CGFloat), in context: CGContext
-    ) {
-        let dx = neck.x - tail.x
-        let dy = neck.y - tail.y
-        let length = hypot(dx, dy)
-        guard length > 0 else { return }
-        let normal = CGPoint(x: -dy / length, y: dx / length)
-        let tailHalf = widths.tail / 2
-        let neckHalf = widths.neck / 2
-        context.move(to: CGPoint(x: tail.x + normal.x * tailHalf, y: tail.y + normal.y * tailHalf))
-        context.addLine(to: CGPoint(x: neck.x + normal.x * neckHalf, y: neck.y + normal.y * neckHalf))
-        context.addLine(to: CGPoint(x: neck.x - normal.x * neckHalf, y: neck.y - normal.y * neckHalf))
-        context.addLine(to: CGPoint(x: tail.x - normal.x * tailHalf, y: tail.y - normal.y * tailHalf))
-        context.closePath()
-        context.fillPath()
     }
 
     private static func draw(_ annotation: Annotation, mosaic: MosaicSource, in context: CGContext) {

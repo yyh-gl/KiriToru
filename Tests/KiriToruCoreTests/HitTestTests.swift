@@ -20,6 +20,38 @@ import Testing
         #expect(arrow.contains(point, tolerance: 5, fontSize: 16) == expected)
     }
 
+    // With this style the head is 160 long and 160 wide, and the shaft next to it is 56 wide.
+    private let longArrow = Annotation(
+        shape: .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 1000, y: 0)),
+        style: Style(color: .red, lineWidth: 4, fontSize: 16))
+
+    @Test(arguments: [
+        (CGPoint(x: 870, y: 60), true),
+        (CGPoint(x: 870, y: -60), true),
+        (CGPoint(x: 870, y: 100), false),
+        (CGPoint(x: 800, y: 20), true),
+        (CGPoint(x: 100, y: 30), false),
+        (CGPoint(x: 1004, y: 0), true),
+    ])
+    func longArrowIsHitAnywhereOnItsShaftAndHead(point: CGPoint, expected: Bool) {
+        #expect(longArrow.contains(point, tolerance: 5) == expected)
+    }
+
+    @Test func arrowBoundsEncloseItsHead() {
+        let bounds = longArrow.bounds
+
+        #expect(abs(bounds.minY + 80) < 0.001 && abs(bounds.maxY - 80) < 0.001)
+        #expect(bounds.minX == 0 && bounds.maxX == 1000)
+    }
+
+    @Test func arrowWithoutLengthIsHitAtItsPoint() {
+        let point = CGPoint(x: 10, y: 10)
+        let dot = Annotation(shape: .arrow(start: point, end: point), style: .default)
+
+        #expect(dot.contains(point, tolerance: 5))
+        #expect(!dot.contains(CGPoint(x: 30, y: 10), tolerance: 5))
+    }
+
     private let rectangle = Shape.rectangle(CGRect(x: 10, y: 20, width: 100, height: 50))
 
     @Test(arguments: [

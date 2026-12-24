@@ -50,4 +50,24 @@ public struct Annotation: Equatable, Identifiable, Sendable {
         self.shape = shape
         self.style = style
     }
+
+    /// Encloses what is drawn, including an arrow's head, which reaches past the line from start to end.
+    public var bounds: CGRect {
+        let box = shape.bounds(fontSize: style.fontSize)
+        guard case let .arrow(start, end) = shape else { return box }
+        let (left, right) = ArrowGeometry.headPoints(start: start, end: end, lineWidth: style.lineWidth)
+        return box.union(Selection.rect(from: left, to: right))
+    }
+
+    /// Whether `point` is on the annotation or within `tolerance` of it. An arrow is hit anywhere on its shaft
+    /// and head, which get much wider than `tolerance` when the arrow is long.
+    public func contains(_ point: CGPoint, tolerance: CGFloat) -> Bool {
+        if shape.contains(point, tolerance: tolerance, fontSize: style.fontSize) { return true }
+        guard case let .arrow(start, end) = shape else { return false }
+        return ArrowGeometry.outlines(start: start, end: end, lineWidth: style.lineWidth).contains { outline in
+            outline.contains(point)
+                || outline.copy(strokingWithWidth: tolerance * 2, lineCap: .round, lineJoin: .round, miterLimit: 1)
+                    .contains(point)
+        }
+    }
 }
