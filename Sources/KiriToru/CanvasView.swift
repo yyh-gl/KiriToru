@@ -142,7 +142,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
               let annotation = document.annotations.first(where: { $0.id == id })
         else { return }
         let padding = 6 / scale
-        let box = annotation.shape.bounds(fontSize: annotation.style.fontSize).insetBy(dx: -padding, dy: -padding)
+        let box = annotation.bounds.insetBy(dx: -padding, dy: -padding)
         context.setStrokeColor(NSColor.controlAccentColor.cgColor)
         context.setLineWidth(1.5 / scale)
         context.setLineDash(phase: 0, lengths: [5 / scale, 3 / scale])

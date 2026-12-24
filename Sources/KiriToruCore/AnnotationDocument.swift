@@ -19,9 +19,7 @@ public struct AnnotationDocument: Equatable, Sendable {
     }
 
     public mutating func select(at point: CGPoint, tolerance: CGFloat) {
-        selectedID = annotations.last {
-            $0.shape.contains(point, tolerance: tolerance, fontSize: $0.style.fontSize)
-        }?.id
+        selectedID = annotations.last { $0.contains(point, tolerance: tolerance) }?.id
     }
 
     /// The frontmost text at `point`. Text under a mosaic is left out, because opening it would show what the
@@ -29,7 +27,7 @@ public struct AnnotationDocument: Equatable, Sendable {
     public func editableText(at point: CGPoint, tolerance: CGFloat) -> Annotation? {
         let frontmost = annotations.last {
             switch $0.shape {
-            case .text, .mosaic: $0.shape.contains(point, tolerance: tolerance, fontSize: $0.style.fontSize)
+            case .text, .mosaic: $0.contains(point, tolerance: tolerance)
             case .arrow, .rectangle, .ellipse: false
             }
         }

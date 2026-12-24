@@ -42,4 +42,32 @@ public enum ArrowGeometry {
         }
         return (point(rotatedBy: headAngle), point(rotatedBy: -headAngle))
     }
+
+    /// The closed outlines the arrow is filled with: a thin tail swelling to the neck width (see `shaftWidths`),
+    /// which reads livelier than a uniform line, and the head. Empty for an arrow without length.
+    static func outlines(start: CGPoint, end: CGPoint, lineWidth: CGFloat) -> [CGPath] {
+        let (left, right) = headPoints(start: start, end: end, lineWidth: lineWidth)
+        let neck = CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2)
+        let dx = neck.x - start.x
+        let dy = neck.y - start.y
+        let length = hypot(dx, dy)
+        guard length > 0 else { return [] }
+
+        let normal = CGPoint(x: -dy / length, y: dx / length)
+        let arrowLength = hypot(end.x - start.x, end.y - start.y)
+        let widths = shaftWidths(headLength: headLength(arrowLength: arrowLength, lineWidth: lineWidth))
+        func offset(_ point: CGPoint, by distance: CGFloat) -> CGPoint {
+            CGPoint(x: point.x + normal.x * distance, y: point.y + normal.y * distance)
+        }
+        let shaft = [
+            offset(start, by: widths.tail / 2), offset(neck, by: widths.neck / 2),
+            offset(neck, by: -widths.neck / 2), offset(start, by: -widths.tail / 2),
+        ]
+        return [shaft, [end, left, right]].map { corners in
+            let path = CGMutablePath()
+            path.addLines(between: corners)
+            path.closeSubpath()
+            return path
+        }
+    }
 }
