@@ -74,6 +74,28 @@ public struct AnnotationDocument: Equatable, Sendable {
         }
     }
 
+    /// Changes an existing text's font size on its own, as one undoable step.
+    public mutating func setFontSize(_ fontSize: CGFloat, for id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
+        recordUndoPoint()
+        annotations[index].style.fontSize = fontSize
+    }
+
+    /// Changes an existing text's string and font size together, as one undoable step.
+    public mutating func updateText(_ string: String, fontSize: CGFloat, for id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }),
+              case let .text(origin, _) = annotations[index].shape
+        else { return }
+        recordUndoPoint()
+        if string.isEmpty {
+            annotations.remove(at: index)
+            if selectedID == id { selectedID = nil }
+        } else {
+            annotations[index].shape = .text(origin: origin, string: string)
+            annotations[index].style.fontSize = fontSize
+        }
+    }
+
     public mutating func undo() {
         guard let previous = undoStack.popLast() else { return }
         redoStack.append(annotations)

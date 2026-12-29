@@ -30,7 +30,7 @@ sandbox外(ユーザー自身が実行する場合)では`swift build`・`swift 
 
 - `Sources/KiriToruCore`はAppKitにもSwiftUIにも依存させない。座標変換・注釈モデル・編集状態(Undo/Redo)・描画・画像入出力はどちらにも依存しないまま保ち、`Tests/KiriToruCoreTests`でテストできる状態を維持する(依存が紛れ込むとUIなしでのテストができなくなるため)
 - SwiftUI・AppKit・ホットキー・画面キャプチャなどUIとOS統合部分は`Sources/KiriToru`に置く。サブフォルダーは作らない(`scripts/build.sh`は直下の`*.swift`だけをコンパイルするため)
-- エディタの状態(ツール・色・太さ・注釈・入力中の文字)は`EditorModel`だけに持たせ、SwiftUIのビューと`CanvasView`はそれを読み書きする
+- エディタの状態(ツール・色・太さ・フォントサイズ・注釈・入力中の文字)は`EditorModel`だけに持たせ、SwiftUIのビューと`CanvasView`はそれを読み書きする。太さ(`Thickness`)は線の太さとモザイクの粗さだけを決め、フォントサイズ(`FontSize`)は別系統で、文字が対象のときだけパレットの太さ欄を置き換えて出す(`EditorModel.isFontSizeRelevant`)
 - `@State`・`@Entry`・`#Preview`は使わない。macOS 27のSDKではマクロになっていて、Command Line Toolsにはそのプラグインがなくビルドできないため。ビューの中だけの状態が必要なときは`State(initialValue:)`をプロパティとして持つ(例: `EditorPalette.swift`の`HoverReader`)
 - 新しいロジックは可能な限り`KiriToruCore`側に書き、テストを添える
 

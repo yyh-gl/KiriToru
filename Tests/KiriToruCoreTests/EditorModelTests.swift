@@ -6,6 +6,7 @@ import Testing
 @MainActor @Suite struct EditorModelTests {
     private let origin = CGPoint(x: 10, y: 20)
     private let blue = RGBA(red: 0, green: 0, blue: 1)
+    private let rect = Shape.rectangle(CGRect(x: 0, y: 0, width: 100, height: 100))
 
     @Test func aNewEditorIsReadyToDrawADefaultArrow() {
         let model = EditorModel()
@@ -15,13 +16,14 @@ import Testing
         #expect(model.document.annotations.isEmpty)
     }
 
-    @Test func colorAndThicknessMakeUpTheStyle() {
+    @Test func colorThicknessAndFontSizeMakeUpTheStyle() {
         let model = EditorModel()
 
         model.color = blue
         model.thickness = .thick
+        model.fontSize = 56
 
-        #expect(model.style == Style(color: blue, lineWidth: 8, fontSize: 44))
+        #expect(model.style == Style(color: blue, lineWidth: 8, fontSize: 56))
     }
 
     // MARK: Typing new text
@@ -38,7 +40,7 @@ import Testing
 
         #expect(model.textInput == nil)
         #expect(model.document.annotations.map(\.shape) == [.text(origin: origin, string: "hello")])
-        #expect(model.document.annotations.first?.style == Style(color: blue, thickness: .medium))
+        #expect(model.document.annotations.first?.style == Style(color: blue, lineWidth: 4, fontSize: 28))
     }
 
     @Test func committingEmptyTextAddsNothing() {
@@ -140,7 +142,7 @@ import Testing
         return model
     }
 
-    private var helloStyle: Style { Style(color: blue, thickness: .thin) }
+    private var helloStyle: Style { Style(color: blue, lineWidth: 2, fontSize: 18) }
 
     @Test func openingATextShowsItsOwnStringAndStyleInPlaceOfTheAnnotation() {
         let model = modelEditingHello()
@@ -160,7 +162,7 @@ import Testing
 
         model.color = blue
 
-        #expect(model.textInputStyle == Style(color: blue, thickness: .medium))
+        #expect(model.textInputStyle == Style(color: blue, lineWidth: 4, fontSize: 28))
     }
 
     @Test func whereThereIsNoTextNothingOpens() {
@@ -219,5 +221,183 @@ import Testing
 
         #expect(model.textInput == nil)
         #expect(model.visibleAnnotations.map(\.shape) == [.text(origin: origin, string: "hello")])
+    }
+
+    @Test func committingASizeChangeAloneKeepsTheStringAndCountsAsOneUndoStep() {
+        let model = modelEditingHello()
+
+        model.increaseFontSize()
+        model.commitText()
+
+        #expect(model.document.annotations.map(\.shape) == [.text(origin: origin, string: "hello")])
+        #expect(model.document.annotations.first?.style.fontSize == 22)
+        #expect(model.document.annotations.first?.style.color == helloStyle.color)
+
+        model.undo()
+        #expect(model.document.annotations.first?.style.fontSize == 18)
+    }
+
+    @Test func committingAStringAndSizeChangeTogetherUndoesBothInOneStep() {
+        let model = modelEditingHello()
+        model.type("goodbye")
+        model.increaseFontSize()
+
+        model.commitText()
+        #expect(model.document.annotations.map(\.shape) == [.text(origin: origin, string: "goodbye")])
+        #expect(model.document.annotations.first?.style.fontSize == 22)
+
+        model.undo()
+        #expect(model.document.annotations.map(\.shape) == [.text(origin: origin, string: "hello")])
+        #expect(model.document.annotations.first?.style.fontSize == 18)
+    }
+
+    // MARK: Font size target resolution
+
+    @Test func withNothingMoreSpecificTheDefaultSizeIsTheTarget() {
+        let model = EditorModel()
+
+        #expect(model.currentFontSize == 28)
+        model.increaseFontSize()
+        #expect(model.currentFontSize == 36)
+        #expect(model.fontSize == 36)
+    }
+
+    @Test func whileTypingTheTextBeingTypedIsTheTarget() {
+        let model = EditorModel()
+        model.beginText(at: origin)
+
+        #expect(model.currentFontSize == 28)
+        model.increaseFontSize()
+
+        #expect(model.currentFontSize == 36)
+        #expect(model.textInput?.fontSize == 36)
+        #expect(model.fontSize == 28)
+    }
+
+    @Test func whileEditingAnExistingTextItIsTheTarget() {
+        let model = modelEditingHello()
+
+        #expect(model.currentFontSize == 18)
+        model.decreaseFontSize()
+
+        #expect(model.currentFontSize == 14)
+        #expect(model.textInput?.fontSize == 14)
+        #expect(model.fontSize == 28)
+    }
+
+    @Test func aSelectedExistingTextIsTheTargetWhenNothingIsBeingTyped() {
+        let model = EditorModel()
+        model.tool = nil
+        let id = model.document.add(.text(origin: origin, string: "hi"), style: helloStyle)
+        model.document.select(at: origin, tolerance: 5)
+
+        #expect(model.currentFontSize == 18)
+        model.increaseFontSize()
+
+        #expect(model.currentFontSize == 22)
+        #expect(model.document.annotations.first { $0.id == id }?.style.fontSize == 22)
+        #expect(model.fontSize == 28)
+    }
+
+    @Test func aSelectedNonTextAnnotationIsNotTheTarget() {
+        let model = EditorModel()
+        model.tool = nil
+        model.document.add(rect, style: .default)
+        model.document.select(at: CGPoint(x: 0, y: 50), tolerance: 5)
+
+        #expect(model.currentFontSize == 28)
+        model.increaseFontSize()
+
+        #expect(model.fontSize == 36)
+    }
+
+    @Test func nothingSelectedFallsBackToTheDefaultSize() {
+        let model = EditorModel()
+        model.tool = nil
+        model.document.add(.text(origin: origin, string: "hi"), style: helloStyle)
+        // `add` leaves the new text selected; deselect it to try the "nothing selected" case.
+        model.document.select(at: CGPoint(x: 9999, y: 9999), tolerance: 5)
+
+        #expect(model.currentFontSize == 28)
+    }
+
+    @Test func fontSizeCannotGoPastTheLargestOrSmallestStep() {
+        let model = EditorModel()
+        model.fontSize = 72
+
+        #expect(!model.canIncreaseFontSize)
+        #expect(model.canDecreaseFontSize)
+        model.increaseFontSize()
+        #expect(model.fontSize == 72)
+
+        model.fontSize = 14
+        #expect(!model.canDecreaseFontSize)
+        model.decreaseFontSize()
+        #expect(model.fontSize == 14)
+    }
+
+    @Test func fontSizeIsRelevantWhileTypingOrWithTheTextToolOrAnExistingTextSelected() {
+        let model = EditorModel()
+        #expect(!model.isFontSizeRelevant)
+
+        model.tool = .text
+        #expect(model.isFontSizeRelevant)
+
+        model.tool = .arrow
+        #expect(!model.isFontSizeRelevant)
+
+        model.beginText(at: origin)
+        #expect(model.isFontSizeRelevant)
+        model.cancelText()
+
+        model.tool = nil
+        model.document.add(.text(origin: origin, string: "hi"), style: helloStyle)
+        model.document.select(at: origin, tolerance: 5)
+        #expect(model.isFontSizeRelevant)
+
+        model.document.add(rect, style: .default)
+        model.document.select(at: CGPoint(x: 0, y: 50), tolerance: 5)
+        #expect(!model.isFontSizeRelevant)
+    }
+
+    // MARK: Font size while typing
+
+    @Test func increasingWhileTypingNewTextIsKeptWhenCommitted() {
+        let model = EditorModel()
+        model.beginText(at: origin)
+        model.type("hello")
+
+        model.increaseFontSize()
+        model.increaseFontSize()
+        model.commitText()
+
+        #expect(model.document.annotations.first?.style.fontSize == 44)
+        #expect(model.fontSize == 28)
+    }
+
+    @Test func undoWhileTypingDropsTheTextRegardlessOfItsFontSize() {
+        let model = EditorModel()
+        model.beginText(at: origin)
+        model.type("hello")
+        model.increaseFontSize()
+
+        model.undo()
+
+        #expect(model.textInput == nil)
+        #expect(!model.document.canUndo)
+    }
+
+    @Test func redoWhileTypingDropsTheTextRegardlessOfItsFontSize() {
+        let model = EditorModel()
+        model.document.add(rect, style: .default)
+        model.undo()
+        model.beginText(at: origin)
+        model.type("hello")
+        model.increaseFontSize()
+
+        model.redo()
+
+        #expect(model.textInput == nil)
+        #expect(model.document.annotations.isEmpty)
     }
 }

@@ -37,17 +37,13 @@ public struct Style: Equatable, Sendable {
         self.fontSize = fontSize
     }
 
-    public init(color: RGBA, thickness: Thickness) {
-        self.init(color: color, lineWidth: thickness.lineWidth, fontSize: thickness.fontSize)
-    }
-
     /// The side of a mosaic block in image pixels. A block has to stay about as large as a letter of ordinary
     /// Retina text, or the text can still be read.
     var mosaicBlockSize: Int {
         max(Self.minimumMosaicBlockSize, Int(lineWidth * Self.mosaicBlockSizePerLineWidth))
     }
 
-    public static let `default` = Style(color: .red, thickness: .medium)
+    public static let `default` = Style(color: .red, lineWidth: Thickness.medium.lineWidth, fontSize: 28)
 }
 
 public struct Annotation: Equatable, Identifiable, Sendable {

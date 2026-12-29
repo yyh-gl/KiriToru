@@ -13,7 +13,11 @@ struct EditorPalette: View {
             PaletteDivider()
             ColorButtons(model: model)
             PaletteDivider()
-            ThicknessButtons(model: model)
+            if model.isFontSizeRelevant {
+                FontSizeButtons(model: model)
+            } else {
+                ThicknessButtons(model: model)
+            }
             PaletteDivider()
             HistoryButtons(model: model)
             PaletteDivider()
@@ -110,6 +114,32 @@ private struct ThicknessButtons: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("太さ")
+    }
+}
+
+/// Shown in place of `ThicknessButtons` for the same width, when a text's size is what the tool bar edits.
+private struct FontSizeButtons: View {
+    let model: EditorModel
+
+    var body: some View {
+        let control = model.fontSizeControl
+        HStack(spacing: 2) {
+            Button("縮小", systemImage: "minus", action: model.decreaseFontSize)
+                .disabled(!control.canDecrease)
+                .help("フォントサイズを小さく")
+            Text("\(Int(control.size))")
+                .font(.system(size: 11, weight: .medium))
+                .monospacedDigit()
+                .frame(width: 30)
+                .accessibilityHidden(true)
+            Button("拡大", systemImage: "plus", action: model.increaseFontSize)
+                .disabled(!control.canIncrease)
+                .help("フォントサイズを大きく")
+        }
+        .buttonStyle(PaletteButtonStyle())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("フォントサイズ")
+        .accessibilityValue("\(Int(control.size))")
     }
 }
 
