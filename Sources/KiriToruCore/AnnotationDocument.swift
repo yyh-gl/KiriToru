@@ -9,6 +9,9 @@ public struct AnnotationDocument: Equatable, Sendable {
 
     public init() {}
 
+    public var canUndo: Bool { !undoStack.isEmpty }
+    public var canRedo: Bool { !redoStack.isEmpty }
+
     @discardableResult
     public mutating func add(_ shape: Shape, style: Style) -> UUID {
         recordUndoPoint()

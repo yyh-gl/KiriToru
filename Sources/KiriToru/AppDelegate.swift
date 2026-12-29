@@ -49,19 +49,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let menu = NSMenu()
-        menu.addItem(menuItem("範囲を撮影", #selector(captureArea), key: "4"))
-        menu.addItem(menuItem("画面全体を撮影", #selector(captureFullScreen), key: "3"))
+        menu.addItem(menuItem("範囲を撮影", symbol: "rectangle.dashed", #selector(captureArea), captureKey: "4"))
+        menu.addItem(menuItem("画面全体を撮影", symbol: "display", #selector(captureFullScreen), captureKey: "3"))
         menu.addItem(.separator())
-        menu.addItem(withTitle: "画像を開く…", action: #selector(openImageFromPanel), keyEquivalent: "").target = self
+        menu.addItem(menuItem("画像を開く…", symbol: "photo", #selector(openImageFromPanel)))
         menu.addItem(.separator())
-        menu.addItem(withTitle: "KiriToruを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(
+            title: "KiriToruを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
+        menu.addItem(quit)
         item.menu = menu
         statusItem = item
     }
 
-    private func menuItem(_ title: String, _ action: Selector, key: String) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
-        item.keyEquivalentModifierMask = [.option, .shift]
+    private func menuItem(
+        _ title: String, symbol: String, _ action: Selector, captureKey: String? = nil
+    ) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: captureKey ?? "")
+        if captureKey != nil { item.keyEquivalentModifierMask = [.option, .shift] }
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         item.target = self
         return item
     }

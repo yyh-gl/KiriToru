@@ -279,4 +279,27 @@ import Testing
         #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5)?.id == id)
         #expect(document.editableText(at: CGPoint(x: 500, y: 500), tolerance: 5) == nil)
     }
+
+    @Test func anUntouchedDocumentHasNothingToUndoOrRedo() {
+        let document = AnnotationDocument()
+
+        #expect(!document.canUndo)
+        #expect(!document.canRedo)
+    }
+
+    @Test func undoAndRedoAreAvailableExactlyWhileThereIsAStepToTake() {
+        var document = AnnotationDocument()
+
+        document.add(rect, style: .default)
+        #expect(document.canUndo)
+        #expect(!document.canRedo)
+
+        document.undo()
+        #expect(!document.canUndo)
+        #expect(document.canRedo)
+
+        document.add(arrow, style: .default)
+        #expect(document.canUndo)
+        #expect(!document.canRedo)
+    }
 }

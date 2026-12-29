@@ -11,6 +11,16 @@ public struct ViewMapping: Equatable, Sendable {
         self.displayRect = displayRect
     }
 
+    /// Centers the image in `area` at its own proportions, shrunk to fit but never enlarged.
+    public init(imageSize: CGSize, fittingIn area: CGRect) {
+        let fit = min(area.width / imageSize.width, area.height / imageSize.height, 1)
+        // A view has no size until it is laid out, and a scale of 0 would make every point map to infinity.
+        let scale = max(fit, 0.01)
+        let shown = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
+        let origin = CGPoint(x: area.midX - shown.width / 2, y: area.midY - shown.height / 2)
+        self.init(imageSize: imageSize, displayRect: CGRect(origin: origin, size: shown))
+    }
+
     public var scale: CGFloat { displayRect.width / imageSize.width }
 
     public func imagePoint(fromViewPoint point: CGPoint) -> CGPoint {

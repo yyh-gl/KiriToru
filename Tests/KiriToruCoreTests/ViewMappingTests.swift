@@ -20,4 +20,32 @@ import Testing
     @Test func lengthsAreScaledByDisplayScale() {
         #expect(mapping.scale == 2)
     }
+
+    @Test(arguments: [
+        // 横長の画像は幅で決まり、上下に余白ができる
+        (CGSize(width: 800, height: 200), CGRect(x: 0, y: 150, width: 400, height: 100)),
+        // 縦長の画像は高さで決まり、左右に余白ができる
+        (CGSize(width: 200, height: 800), CGRect(x: 150, y: 0, width: 100, height: 400)),
+        // 収まる画像は拡大しない
+        (CGSize(width: 100, height: 60), CGRect(x: 150, y: 170, width: 100, height: 60)),
+    ])
+    func imageIsCenteredAtItsOwnProportionsAndNeverEnlarged(imageSize: CGSize, expected: CGRect) {
+        let fitted = ViewMapping(imageSize: imageSize, fittingIn: CGRect(x: 0, y: 0, width: 400, height: 400))
+
+        #expect(fitted.displayRect == expected)
+        #expect(fitted.imageSize == imageSize)
+    }
+
+    @Test func imageStaysInsideAnAreaThatDoesNotStartAtZero() {
+        let fitted = ViewMapping(
+            imageSize: CGSize(width: 200, height: 200), fittingIn: CGRect(x: 24, y: 10, width: 100, height: 200))
+
+        #expect(fitted.displayRect == CGRect(x: 24, y: 60, width: 100, height: 100))
+    }
+
+    @Test func anAreaWithoutAnySizeStillGivesAUsableScale() {
+        let fitted = ViewMapping(imageSize: CGSize(width: 200, height: 100), fittingIn: .zero)
+
+        #expect(fitted.scale > 0)
+    }
 }
