@@ -5,6 +5,21 @@ excluded:
   - Applications
   - Resources
 
+# 座標計算の短い変数名(x/y/dx/dy等)、複数行リテラルの末尾カンマ、3要素以上のタプルは
+# このプロジェクトの既存スタイルのため無効化する。
+disabled_rules:
+  - identifier_name
+  - trailing_comma
+  - large_tuple
+
 line_length:
   warning: 220
   error: 400
+
+file_length:
+  warning: 500
+  error: 1000
+
+type_body_length:
+  warning: 350
+  error: 500
