@@ -1,0 +1,10 @@
+excluded:
+  - .build
+  - build
+  - .dev-team
+  - Applications
+  - Resources
+
+line_length:
+  warning: 220
+  error: 400

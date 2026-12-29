@@ -24,3 +24,37 @@ jobs:
         run: scripts/test.sh
       - name: Build KiriToru.app
         run: scripts/build.sh
+
+  lint:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install SwiftLint
+        run: brew install swiftlint
+      - name: Run SwiftLint
+        run: swiftlint lint --strict
+
+  codeql:
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: swift
+          build-mode: manual
+      # CodeQL's Swift analysis doesn't support Xcode 27 yet, so this job must stay on the
+      # macos-26 image (whose default Xcode is 26.x) rather than macos-latest.
+      - name: Build
+        run: scripts/build.sh
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
