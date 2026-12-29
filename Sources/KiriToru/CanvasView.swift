@@ -187,9 +187,19 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         case 51, 117:  // delete, forward delete
             model.document.deleteSelected()
             needsDisplay = true
+        case 53:  // Esc
+            returnToSelectTool()
         default:
             super.keyDown(with: event)
         }
+    }
+
+    /// Text being typed is kept, as with any change of tool. A shape still being dragged out is dropped.
+    private func returnToSelectTool() {
+        draft = nil
+        dragStart = nil
+        model.tool = nil
+        refresh()
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -281,12 +291,13 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         switch selector {
         case #selector(NSResponder.insertNewline(_:)):
             model.commitText()
+            refresh()
         case #selector(NSResponder.cancelOperation(_:)):
-            model.cancelText()
+            // Only reached when no input method is composing: that one takes Esc first, to cancel its conversion.
+            returnToSelectTool()
         default:
             return false
         }
-        refresh()
         return true
     }
 
