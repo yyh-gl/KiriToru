@@ -37,6 +37,12 @@ public struct Style: Equatable, Sendable {
         self.fontSize = fontSize
     }
 
+    /// How far the white outline reaches beyond a shape's line, on each side of it.
+    var lineOutlineWidth: CGFloat { max(2, lineWidth / 2) }
+
+    /// How far the white outline reaches beyond the letters.
+    var textOutlineWidth: CGFloat { max(1.5, fontSize * 0.07) }
+
     /// The side of a mosaic block in image pixels. A block has to stay about as large as a letter of ordinary
     /// Retina text, or the text can still be read.
     var mosaicBlockSize: Int {

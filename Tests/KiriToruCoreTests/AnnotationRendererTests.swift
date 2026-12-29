@@ -247,4 +247,68 @@ import Testing
         #expect(hidden[60, 50].isWhite)
         #expect(visible[60, 50].isRed)
     }
+
+    // MARK: White outline
+
+    private func renderOnBlack(_ shape: Shape, style: Style) -> PixelBuffer {
+        let base = TestImages.solid(width: 300, height: 120, color: .black)
+        return PixelBuffer(AnnotationRenderer.render(base, annotations: [Annotation(shape: shape, style: style)])!)
+    }
+
+    @Test(arguments: [
+        Shape.rectangle(CGRect(x: 30, y: 30, width: 100, height: 60)),
+        .ellipse(CGRect(x: 30, y: 30, width: 100, height: 60)),
+        .arrow(start: CGPoint(x: 20, y: 100), end: CGPoint(x: 280, y: 30)),
+        .text(origin: CGPoint(x: 20, y: 30), string: "Ag 日本語"),
+    ])
+    func whiteSeparatesTheColorFromTheBackgroundAllAround(shape: Shape) {
+        let pixels = renderOnBlack(shape, style: style)
+
+        var red = 0
+        var touching = 0
+        for y in 1..<119 {
+            for x in 1..<299 where pixels[x, y].isRed {
+                red += 1
+                let neighbors = [pixels[x - 1, y], pixels[x + 1, y], pixels[x, y - 1], pixels[x, y + 1]]
+                if neighbors.contains(.black) { touching += 1 }
+            }
+        }
+
+        #expect(red > 100)
+        #expect(touching == 0)
+    }
+
+    @Test(arguments: [(2.0, 2), (4.0, 2), (8.0, 4)])
+    func rectangleIsOutlinedOnBothSidesOfItsLineInProportionToIt(lineWidth: CGFloat, outline: Int) {
+        let pixels = renderOnBlack(
+            .rectangle(CGRect(x: 50, y: 30, width: 100, height: 60)),
+            style: Style(color: .red, lineWidth: lineWidth, fontSize: 28))
+        let row = (0..<300).map { pixels[$0, 60] }
+        let half = Int(lineWidth / 2)
+
+        #expect(row[(50 - half)..<(50 + half)].allSatisfy { $0.isRed })
+        #expect(row[(50 - half - outline)..<(50 - half)].allSatisfy { $0.isWhite })
+        #expect(row[(50 + half)..<(50 + half + outline)].allSatisfy { $0.isWhite })
+        #expect(row[0..<(50 - half - outline)].allSatisfy { $0 == .black })
+        #expect(row[(50 + half + outline)..<100].allSatisfy { $0 == .black })
+    }
+
+    @Test func largerTextHasAWiderOutline() {
+        func outlineAboveTheStem(fontSize: CGFloat) -> Int {
+            let pixels = renderOnBlack(
+                .text(origin: CGPoint(x: 50, y: 10), string: "I"),
+                style: Style(color: .red, lineWidth: 4, fontSize: fontSize))
+            let middle = 50 + Int(TextMetrics.size(of: "I", fontSize: fontSize).width / 2)
+            return (0..<120).filter { pixels[middle, $0].isWhite }.count
+        }
+
+        #expect(outlineAboveTheStem(fontSize: 28) > 0)
+        #expect(outlineAboveTheStem(fontSize: 72) > outlineAboveTheStem(fontSize: 28))
+    }
+
+    @Test func arrowHasNoWhiteSeamWhereTheHeadMeetsTheShaft() {
+        let pixels = renderOnBlack(.arrow(start: CGPoint(x: 20, y: 60), end: CGPoint(x: 280, y: 60)), style: style)
+
+        #expect((24..<276).allSatisfy { pixels[$0, 60].isRed })
+    }
 }
