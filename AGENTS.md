@@ -10,7 +10,7 @@ CleanShot X風のmacOS専用スクリーンショット&注釈アプリ(メニ�
 
 - 言語: Swift 6.0 (KiriToruCore) / Swift 5 language mode (KiriToru本体。AppKit依存のメインスレッド専用グローバルがあり、Swift 6では弾かれるため)
 - プラットフォーム: macOS 14+
-- UI/フレームワーク: AppKit, ScreenCaptureKit(画面キャプチャ)
+- UI/フレームワーク: SwiftUI(エディタの画面), AppKit(メニューバー・ウィンドウ・キャンバス・範囲選択オーバーレイ), ScreenCaptureKit(画面キャプチャ)
 - テスト: swift-testing (`Tests/KiriToruCoreTests`)
 - パッケージ管理: Swift Package Manager (`Package.swift`)。ただしClaude Codeのsandbox内では`swift build`/`swift test`が`/var/folders`以下への書き込みで失敗するため、専用スクリプトを使う
 
@@ -28,8 +28,10 @@ sandbox外(ユーザー自身が実行する場合)では`swift build`・`swift 
 
 ## コーディングルール
 
-- `Sources/KiriToruCore`はAppKitに依存させない。座標変換・注釈モデル・編集状態(Undo/Redo)・描画・画像入出力はAppKit非依存のまま保ち、`Tests/KiriToruCoreTests`でテストできる状態を維持する(AppKit依存が紛れ込むとUIなしでのテストができなくなるため)
-- AppKit・ホットキー・画面キャプチャなどOS統合部分は`Sources/KiriToru`に置く
+- `Sources/KiriToruCore`はAppKitにもSwiftUIにも依存させない。座標変換・注釈モデル・編集状態(Undo/Redo)・描画・画像入出力はどちらにも依存しないまま保ち、`Tests/KiriToruCoreTests`でテストできる状態を維持する(依存が紛れ込むとUIなしでのテストができなくなるため)
+- SwiftUI・AppKit・ホットキー・画面キャプチャなどUIとOS統合部分は`Sources/KiriToru`に置く。サブフォルダーは作らない(`scripts/build.sh`は直下の`*.swift`だけをコンパイルするため)
+- エディタの状態(ツール・色・太さ・フォントサイズ・注釈・入力中の文字)は`EditorModel`だけに持たせ、SwiftUIのビューと`CanvasView`はそれを読み書きする。太さ(`Thickness`)は線の太さとモザイクの粗さだけを決め、フォントサイズ(`FontSize`)は別系統で、文字が対象のときだけパレットの太さ欄を置き換えて出す(`EditorModel.isFontSizeRelevant`)
+- `@State`・`@Entry`・`#Preview`は使わない。macOS 27のSDKではマクロになっていて、Command Line Toolsにはそのプラグインがなくビルドできないため。ビューの中だけの状態が必要なときは`State(initialValue:)`をプロパティとして持つ(例: `EditorPalette.swift`の`HoverReader`)
 - 新しいロジックは可能な限り`KiriToruCore`側に書き、テストを添える
 
 ## 実装時の注意事項
@@ -45,8 +47,8 @@ sandbox外(ユーザー自身が実行する場合)では`swift build`・`swift 
 ## ディレクトリ構成
 
 ```
-Sources/KiriToruCore/    — AppKit非依存のコアロジック(座標変換・注釈・描画・画像入出力)
-Sources/KiriToru/        — メニューバー・ホットキー・ScreenCaptureKitでの撮影・範囲選択オーバーレイ・エディタ(AppKit依存)
+Sources/KiriToruCore/    — UIフレームワーク非依存のコアロジック(編集状態・座標変換・注釈・描画・画像入出力)
+Sources/KiriToru/        — メニューバー・ホットキー・ScreenCaptureKitでの撮影・範囲選択オーバーレイ・エディタ(SwiftUI・AppKit依存)
 Tests/KiriToruCoreTests/ — KiriToruCoreのテスト(swift-testing)
 scripts/                 — sandbox内でも動くビルド/テストスクリプト(swiftcを直接呼ぶ)
 Resources/                — Info.plist等

@@ -46,8 +46,10 @@ private final class OverlayWindow: NSWindow {
 /// so no mouse event redraws the full-screen image.
 private final class OverlayView: NSView {
     private static let dimmingOpacity: Float = 0.45
-    private static let labelFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-    private static let labelGap: CGFloat = 6
+    private static let labelFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+    private static let labelGap: CGFloat = 10
+    private static let labelPadding = CGSize(width: 10, height: 4)
+    private static let bracketLength: CGFloat = 18
 
     var onFinish: ((CGRect?) -> Void)?
 
@@ -57,6 +59,8 @@ private final class OverlayView: NSView {
 
     private let dimmingLayer = CAShapeLayer()
     private let borderLayer = CAShapeLayer()
+    private let bracketLayer = CAShapeLayer()
+    private let labelBackgroundLayer = CALayer()
     private let labelLayer = CATextLayer()
 
     init(frame: CGRect, capture: CGImage, scale: CGFloat) {
@@ -76,18 +80,26 @@ private final class OverlayView: NSView {
 
         borderLayer.frame = bounds
         borderLayer.fillColor = nil
-        borderLayer.strokeColor = NSColor.white.cgColor
+        borderLayer.strokeColor = NSColor.white.withAlphaComponent(0.8).cgColor
         borderLayer.lineWidth = 1
 
+        bracketLayer.frame = bounds
+        bracketLayer.fillColor = nil
+        bracketLayer.strokeColor = NSColor.brandLight.cgColor
+        bracketLayer.lineWidth = 4
+        bracketLayer.lineCap = .round
+        bracketLayer.lineJoin = .round
+
+        // A text layer draws its text at the top, so the padding around it needs a layer of its own.
+        labelBackgroundLayer.backgroundColor = NSColor.black.withAlphaComponent(0.75).cgColor
         labelLayer.font = Self.labelFont
         labelLayer.fontSize = Self.labelFont.pointSize
         labelLayer.foregroundColor = NSColor.white.cgColor
-        labelLayer.backgroundColor = NSColor.black.withAlphaComponent(0.7).cgColor
-        labelLayer.cornerRadius = 4
         labelLayer.alignmentMode = .center
         labelLayer.contentsScale = scale
+        labelBackgroundLayer.addSublayer(labelLayer)
 
-        [background, dimmingLayer, borderLayer, labelLayer].forEach { layer?.addSublayer($0) }
+        [background, dimmingLayer, borderLayer, bracketLayer, labelBackgroundLayer].forEach { layer?.addSublayer($0) }
         updateSelectionLayers()
     }
 
@@ -116,29 +128,39 @@ private final class OverlayView: NSView {
         dimming.addRect(bounds)
         guard let selection else {
             dimmingLayer.path = dimming
-            borderLayer.isHidden = true
-            labelLayer.isHidden = true
+            [borderLayer, bracketLayer, labelBackgroundLayer].forEach { $0.isHidden = true }
             return
         }
         dimming.addRect(selection)
         dimmingLayer.path = dimming
         borderLayer.path = CGPath(rect: selection, transform: nil)
-        borderLayer.isHidden = false
+        bracketLayer.path = Self.bracketPath(for: selection)
         placeSizeLabel(for: selection)
+        [borderLayer, bracketLayer, labelBackgroundLayer].forEach { $0.isHidden = false }
+    }
+
+    private static func bracketPath(for selection: CGRect) -> CGPath {
+        let path = CGMutablePath()
+        Selection.cornerBrackets(of: selection, length: bracketLength).forEach { path.addLines(between: $0) }
+        return path
     }
 
     private func placeSizeLabel(for selection: CGRect) {
         let crop = CoordinateSpace.cropRect(forOverlaySelection: selection, displaySize: bounds.size, scale: scale)
         let text = "\(Int(crop.width)) × \(Int(crop.height))"
         let textSize = (text as NSString).size(withAttributes: [.font: Self.labelFont])
+        let textBox = CGRect(
+            x: Self.labelPadding.width, y: Self.labelPadding.height,
+            width: ceil(textSize.width), height: ceil(textSize.height))
         var box = CGRect(
             x: selection.minX, y: selection.maxY + Self.labelGap,
-            width: ceil(textSize.width) + 12, height: ceil(textSize.height) + 2)
+            width: textBox.width + 2 * Self.labelPadding.width, height: textBox.height + 2 * Self.labelPadding.height)
         if box.maxY > bounds.maxY { box.origin.y = selection.maxY - box.height - Self.labelGap }
         box.origin.x = min(box.origin.x, bounds.maxX - box.width)
         labelLayer.string = text
-        labelLayer.frame = box
-        labelLayer.isHidden = false
+        labelLayer.frame = textBox
+        labelBackgroundLayer.frame = box
+        labelBackgroundLayer.cornerRadius = box.height / 2
     }
 
     private func location(of event: NSEvent) -> CGPoint {

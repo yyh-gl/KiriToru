@@ -1,4 +1,4 @@
-name: CI
+name: Quality Checks
 
 on:
   push:
@@ -24,3 +24,44 @@ jobs:
         run: scripts/test.sh
       - name: Build KiriToru.app
         run: scripts/build.sh
+
+  lint:
+    # SwiftLint only parses Swift source and doesn't need AppKit or Xcode, so this job runs on
+    # ubuntu-latest with SwiftLint's statically linked Linux binary instead of competing for the
+    # often-queued macOS runners. The only cost: SourceKit-only rules (e.g. statement_position)
+    # get skipped with a warning, since that binary has no SourceKit.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install SwiftLint
+        run: |
+          curl -fsSL -o swiftlint.zip https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip
+          unzip -q swiftlint.zip swiftlint-static
+      - name: Run SwiftLint
+        run: ./swiftlint-static lint --strict
+
+  security:
+    name: Security Check
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: swift
+          build-mode: manual
+      # CodeQL's Swift analysis doesn't support Xcode 27 yet, so this job must stay on the
+      # macos-26 image (whose default Xcode is 26.x) rather than macos-latest.
+      - name: Build
+        run: scripts/build.sh
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4

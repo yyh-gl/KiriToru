@@ -1,29 +1,15 @@
 import AppKit
 import KiriToruCore
 
-/// Shows an image with its annotations and turns mouse and key input into `AnnotationDocument` edits.
+/// Shows an image with its annotations and turns mouse and key input into `EditorModel` edits.
 /// The view is flipped, so view coordinates and image coordinates share a top-left origin.
 final class CanvasView: NSView, NSTextFieldDelegate {
     private static let selectionTolerance: CGFloat = 8
     private static let minimumArrowLength: CGFloat = 4
 
-    let baseImage: CGImage
-    private(set) var document = AnnotationDocument()
-
-    /// `nil` means the select/move tool.
-    var tool: Tool? {
-        didSet {
-            commitText()
-            needsDisplay = true
-        }
-    }
-    var style = Style.default {
-        didSet { applyStyleToNewText() }
-    }
-
-    var onCopy: (() -> Void)?
-    var onSave: (() -> Void)?
-    var onClose: (() -> Void)?
+    private let baseImage: CGImage
+    private let model: EditorModel
+    private let actions: EditorActions
 
     private let mosaicSource: MosaicSource
     private var displayImageCache: (width: Int, height: Int, image: CGImage)?
@@ -32,15 +18,15 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     private var lastDragPoint: CGPoint?
     private var dragBegan = false
 
-    var isEditingText: Bool { textField != nil }
-
+    /// Shows `model.textInput`; the two belong together through `textInputID`.
     private var textField: NSTextField?
-    private var textOrigin = CGPoint.zero
-    private var editingID: UUID?
-    private var editingOriginalString = ""
+    private var textInputID: EditorModel.TextInput.ID?
+    private var textFieldStyle: Style?
 
-    init(image: CGImage) {
+    init(image: CGImage, model: EditorModel, actions: EditorActions) {
         baseImage = image
+        self.model = model
+        self.actions = actions
         mosaicSource = MosaicSource(image: image)
         super.init(frame: .zero)
     }
@@ -50,36 +36,23 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
-    // MARK: Output
-
-    func flattenedImage() -> CGImage? {
-        commitText()
-        return AnnotationRenderer.render(baseImage, annotations: document.annotations)
+    /// Drawing and shortcuts have to work right away, without a first click into the canvas.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        window?.makeFirstResponder(self)
     }
 
-    /// Text that is still being typed isn't part of the history yet, so Undo/Redo only drops it
-    /// instead of committing it and then undoing that fresh entry.
-    func undo() {
-        guard textField == nil else { return cancelText() }
-        document.undo()
-        needsDisplay = true
-    }
-
-    func redo() {
-        guard textField == nil else { return cancelText() }
-        document.redo()
+    /// Brings what is shown in line with the model.
+    func refresh() {
+        syncTextField()
         needsDisplay = true
     }
 
     // MARK: Geometry
 
     private var mapping: ViewMapping {
-        let size = CGSize(width: baseImage.width, height: baseImage.height)
-        let fit = min(bounds.width / size.width, bounds.height / size.height, 1)
-        let scale = max(fit, 0.01)
-        let shown = CGSize(width: size.width * scale, height: size.height * scale)
-        let origin = CGPoint(x: (bounds.width - shown.width) / 2, y: (bounds.height - shown.height) / 2)
-        return ViewMapping(imageSize: size, displayRect: CGRect(origin: origin, size: shown))
+        EditorLayout.imageMapping(
+            imageSize: CGSize(width: baseImage.width, height: baseImage.height), canvasSize: bounds.size)
     }
 
     private func imagePoint(of event: NSEvent) -> CGPoint {
@@ -102,14 +75,11 @@ final class CanvasView: NSView, NSTextFieldDelegate {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
-        NSColor.underPageBackgroundColor.setFill()
-        bounds.fill()
-
         let mapping = mapping
         let shown = mapping.displayRect
 
-        var visible = document.annotations.filter { $0.id != editingID }
-        if let draft { visible.append(Annotation(shape: draft, style: style)) }
+        var visible = model.visibleAnnotations
+        if let draft { visible.append(Annotation(shape: draft, style: model.style)) }
         let hasMosaic = visible.contains { if case .mosaic = $0.shape { true } else { false } }
 
         // A mosaic replaces the pixels under it. In a layer of its own that is the image, not the window background.
@@ -140,12 +110,11 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func drawSelectionHighlight(in context: CGContext, scale: CGFloat) {
-        guard let id = document.selectedID, id != editingID,
-              let annotation = document.annotations.first(where: { $0.id == id })
+        guard let annotation = model.visibleAnnotations.first(where: { $0.id == model.document.selectedID })
         else { return }
         let padding = 6 / scale
         let box = annotation.bounds.insetBy(dx: -padding, dy: -padding)
-        context.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        context.setStrokeColor(NSColor.brand.cgColor)
         context.setLineWidth(1.5 / scale)
         context.setLineDash(phase: 0, lengths: [5 / scale, 3 / scale])
         context.stroke(box)
@@ -155,35 +124,33 @@ final class CanvasView: NSView, NSTextFieldDelegate {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
-        commitText()
+        model.commitText()
         let point = imagePoint(of: event)
-        switch tool {
+        let tolerance = Self.selectionTolerance / mapping.scale
+        switch model.tool {
         case nil:
-            if event.clickCount == 2, let hit = textAnnotation(at: point) {
-                beginTextEdit(at: hit.shape.bounds(fontSize: hit.style.fontSize).origin, existing: hit)
-                return
-            }
-            document.select(at: point, tolerance: Self.selectionTolerance / mapping.scale)
-            lastDragPoint = document.selectedID == nil ? nil : point
+            if event.clickCount == 2, model.editText(at: point, tolerance: tolerance) { break }
+            model.document.select(at: point, tolerance: tolerance)
+            lastDragPoint = model.document.selectedID == nil ? nil : point
             dragBegan = false
         case .text:
-            beginTextEdit(at: point, existing: nil)
+            model.beginText(at: point)
         case .arrow, .rectangle, .ellipse, .mosaic:
             dragStart = point
         }
-        needsDisplay = true
+        refresh()
     }
 
     override func mouseDragged(with event: NSEvent) {
         let point = imagePoint(of: event)
-        if let tool, let dragStart {
+        if let tool = model.tool, let dragStart {
             draft = Shape.make(tool: tool, from: dragStart, to: point)
         } else if let last = lastDragPoint {
             if !dragBegan {
-                document.beginDrag()
+                model.document.beginDrag()
                 dragBegan = true
             }
-            document.dragSelected(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
+            model.document.dragSelected(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
             lastDragPoint = point
         }
         needsDisplay = true
@@ -198,7 +165,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
             needsDisplay = true
         }
         guard let draft, isWorthKeeping(draft) else { return }
-        document.add(draft, style: style)
+        model.document.add(draft, style: model.style)
     }
 
     private func isWorthKeeping(_ shape: Shape) -> Bool {
@@ -212,21 +179,27 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    private func textAnnotation(at point: CGPoint) -> Annotation? {
-        document.editableText(at: point, tolerance: Self.selectionTolerance / mapping.scale)
-    }
-
     // MARK: Keyboard
 
     override func keyDown(with event: NSEvent) {
         if performShortcut(for: event) { return }
         switch event.keyCode {
         case 51, 117:  // delete, forward delete
-            document.deleteSelected()
+            model.document.deleteSelected()
             needsDisplay = true
+        case 53:  // Esc
+            returnToSelectTool()
         default:
             super.keyDown(with: event)
         }
+    }
+
+    /// Text being typed is kept, as with any change of tool. A shape still being dragged out is dropped.
+    private func returnToSelectTool() {
+        draft = nil
+        dragStart = nil
+        model.tool = nil
+        refresh()
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -247,98 +220,90 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         if textField != nil, !(shortcut == .close && modifiers.contains(.command)) { return false }
 
         switch shortcut {
-        case .undo: undo()
-        case .redo: redo()
-        case .copy: onCopy?()
-        case .save: onSave?()
-        case .close: onClose?()
+        case .undo: model.undo()
+        case .redo: model.redo()
+        case .copy: actions.copy()
+        case .save: actions.save()
+        case .close: actions.close()
         }
+        refresh()
         return true
     }
 
     // MARK: Text editing
 
-    private func beginTextEdit(at origin: CGPoint, existing: Annotation?) {
-        let mapping = mapping
-        let fontSize = existing?.style.fontSize ?? style.fontSize
+    private func syncTextField() {
+        if textInputID != model.textInput?.id {
+            removeTextField()
+            if let input = model.textInput { addTextField(for: input) }
+        }
+        // This runs on every keystroke, so it leaves the text alone unless the style changed.
+        if let textField, textFieldStyle != model.textInputStyle { apply(model.textInputStyle, to: textField) }
+    }
 
-        var string = ""
-        if let existing, case let .text(_, existingString) = existing.shape { string = existingString }
-
-        let field = NSTextField(string: string)
+    private func addTextField(for input: EditorModel.TextInput) {
+        let field = NSTextField(string: input.string)
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        apply(existing?.style ?? style, to: field)
         field.delegate = self
-        let viewOrigin = mapping.viewPoint(fromImagePoint: origin)
-        let height = TextMetrics.size(of: "", fontSize: fontSize).height * mapping.scale
-        field.frame = CGRect(
-            x: viewOrigin.x, y: viewOrigin.y, width: max(bounds.maxX - viewOrigin.x - 4, 60), height: height)
+        let origin = mapping.viewPoint(fromImagePoint: input.origin)
+        field.frame = CGRect(origin: origin, size: CGSize(width: max(bounds.maxX - origin.x - 4, 60), height: 0))
+        apply(model.textInputStyle, to: field)
 
-        textOrigin = origin
-        editingID = existing?.id
-        editingOriginalString = string
         textField = field
+        textInputID = input.id
         addSubview(field)
         window?.makeFirstResponder(field)
-        needsDisplay = true
+
+        // `controlTextDidChange` isn't sent while an input method is composing, and picking a tool at that moment
+        // would lose the composed characters. The text storage reports them too.
+        guard let editor = field.currentEditor() as? NSTextView else { return }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(typedTextDidChange), name: NSTextStorage.didProcessEditingNotification,
+            object: editor.textStorage)
+    }
+
+    @objc private func typedTextDidChange(_ notification: Notification) {
+        guard let storage = notification.object as? NSTextStorage else { return }
+        model.type(storage.string)
+    }
+
+    private func removeTextField() {
+        guard let field = textField else { return }
+        // Removing the field ends its editing, which must not reach the model as another commit.
+        textField = nil
+        textInputID = nil
+        NotificationCenter.default.removeObserver(self, name: NSTextStorage.didProcessEditingNotification, object: nil)
+        field.removeFromSuperview()
+        window?.makeFirstResponder(self)
     }
 
     private func apply(_ style: Style, to field: NSTextField) {
+        textFieldStyle = style
         let size = style.fontSize * mapping.scale
         field.font = NSFont(name: TextMetrics.fontName, size: size) ?? .boldSystemFont(ofSize: size)
-        field.textColor = NSColor(
-            srgbRed: style.color.red, green: style.color.green, blue: style.color.blue, alpha: style.color.alpha)
-    }
-
-    /// A new text takes the style current at commit time, so the field must show the same thing while typing.
-    /// Editing an existing annotation keeps that annotation's own style.
-    private func applyStyleToNewText() {
-        guard let field = textField, editingID == nil else { return }
-        apply(style, to: field)
+        field.textColor = NSColor(cgColor: style.color.cgColor)
         field.frame.size.height = TextMetrics.size(of: "", fontSize: style.fontSize).height * mapping.scale
-    }
-
-    private func commitText() {
-        guard let field = textField else { return }
-        textField = nil
-        let string = field.stringValue
-        field.removeFromSuperview()
-
-        if let id = editingID {
-            if string != editingOriginalString { document.setText(string, for: id) }
-        } else if !string.isEmpty {
-            document.add(.text(origin: textOrigin, string: string), style: style)
-        }
-        editingID = nil
-        window?.makeFirstResponder(self)
-        needsDisplay = true
-    }
-
-    private func cancelText() {
-        guard let field = textField else { return }
-        textField = nil
-        editingID = nil
-        field.removeFromSuperview()
-        window?.makeFirstResponder(self)
-        needsDisplay = true
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         switch selector {
         case #selector(NSResponder.insertNewline(_:)):
-            commitText()
-            return true
+            model.commitText()
+            refresh()
         case #selector(NSResponder.cancelOperation(_:)):
-            cancelText()
-            return true
+            // Only reached when no input method is composing: that one takes Esc first, to cancel its conversion.
+            returnToSelectTool()
         default:
             return false
         }
+        return true
     }
 
     func controlTextDidEndEditing(_ notification: Notification) {
-        commitText()
+        guard textField != nil else { return }
+        model.commitText()
+        refresh()
     }
 }

@@ -126,6 +126,44 @@ import Testing
         #expect(document == before)
     }
 
+    @Test func setFontSizeChangesOnlyTheFontSizeAndIsOneUndoStep() {
+        var document = AnnotationDocument()
+        let id = document.add(.text(origin: .zero, string: "Hello"), style: .default)
+
+        document.setFontSize(56, for: id)
+
+        #expect(document.annotations.first?.style.fontSize == 56)
+        #expect(document.annotations.first?.shape == .text(origin: .zero, string: "Hello"))
+        #expect(document.annotations.first?.style.color == Style.default.color)
+
+        document.undo()
+        #expect(document.annotations.first?.style.fontSize == Style.default.fontSize)
+    }
+
+    @Test func updateTextChangesTheStringAndFontSizeTogetherAsOneUndoStep() {
+        var document = AnnotationDocument()
+        let id = document.add(.text(origin: CGPoint(x: 5, y: 6), string: "Hello"), style: .default)
+
+        document.updateText("Goodbye", fontSize: 56, for: id)
+
+        #expect(document.annotations.first?.shape == .text(origin: CGPoint(x: 5, y: 6), string: "Goodbye"))
+        #expect(document.annotations.first?.style.fontSize == 56)
+
+        document.undo()
+        #expect(document.annotations.first?.shape == .text(origin: CGPoint(x: 5, y: 6), string: "Hello"))
+        #expect(document.annotations.first?.style.fontSize == Style.default.fontSize)
+    }
+
+    @Test func updatingTextToEmptyDeletesTheAnnotation() {
+        var document = AnnotationDocument()
+        let id = document.add(.text(origin: .zero, string: "Hello"), style: .default)
+
+        document.updateText("", fontSize: 56, for: id)
+
+        #expect(document.annotations.isEmpty)
+        #expect(document.selectedID == nil)
+    }
+
     @Test func undoRevertsAnAddAndRedoReappliesIt() {
         var document = AnnotationDocument()
         let id = document.add(rect, style: .default)
@@ -278,5 +316,28 @@ import Testing
 
         #expect(document.editableText(at: CGPoint(x: 20, y: 20), tolerance: 5)?.id == id)
         #expect(document.editableText(at: CGPoint(x: 500, y: 500), tolerance: 5) == nil)
+    }
+
+    @Test func anUntouchedDocumentHasNothingToUndoOrRedo() {
+        let document = AnnotationDocument()
+
+        #expect(!document.canUndo)
+        #expect(!document.canRedo)
+    }
+
+    @Test func undoAndRedoAreAvailableExactlyWhileThereIsAStepToTake() {
+        var document = AnnotationDocument()
+
+        document.add(rect, style: .default)
+        #expect(document.canUndo)
+        #expect(!document.canRedo)
+
+        document.undo()
+        #expect(!document.canUndo)
+        #expect(document.canRedo)
+
+        document.add(arrow, style: .default)
+        #expect(document.canUndo)
+        #expect(!document.canRedo)
     }
 }

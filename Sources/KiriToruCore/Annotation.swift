@@ -15,6 +15,12 @@ public struct RGBA: Equatable, Sendable {
     }
 
     public static let red = RGBA(red: 1, green: 0.2, blue: 0.2)
+    public static let orange = RGBA(red: 1, green: 0.58, blue: 0)
+    public static let yellow = RGBA(red: 1, green: 0.8, blue: 0)
+    public static let green = RGBA(red: 0.2, green: 0.78, blue: 0.35)
+    public static let blue = RGBA(red: 0, green: 0.48, blue: 1)
+    public static let black = RGBA(red: 0, green: 0, blue: 0)
+    public static let white = RGBA(red: 1, green: 1, blue: 1)
 }
 
 public struct Style: Equatable, Sendable {
@@ -31,13 +37,19 @@ public struct Style: Equatable, Sendable {
         self.fontSize = fontSize
     }
 
+    /// How far the white outline reaches beyond a shape's line, on each side of it.
+    var lineOutlineWidth: CGFloat { max(2, lineWidth / 2) }
+
+    /// How far the white outline reaches beyond the letters.
+    var textOutlineWidth: CGFloat { max(1.5, fontSize * 0.07) }
+
     /// The side of a mosaic block in image pixels. A block has to stay about as large as a letter of ordinary
     /// Retina text, or the text can still be read.
     var mosaicBlockSize: Int {
         max(Self.minimumMosaicBlockSize, Int(lineWidth * Self.mosaicBlockSizePerLineWidth))
     }
 
-    public static let `default` = Style(color: .red, lineWidth: 4, fontSize: 28)
+    public static let `default` = Style(color: .red, lineWidth: Thickness.medium.lineWidth, fontSize: 28)
 }
 
 public struct Annotation: Equatable, Identifiable, Sendable {
