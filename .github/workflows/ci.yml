@@ -43,7 +43,8 @@ jobs:
       - name: Run SwiftLint
         run: ./swiftlint-static lint --strict
 
-  codeql:
+  security:
+    name: Security Check
     runs-on: macos-26
     timeout-minutes: 30
     permissions:
