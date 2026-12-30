@@ -1,4 +1,4 @@
-name: CI
+name: Quality Checks
 
 on:
   push:
@@ -26,16 +26,22 @@ jobs:
         run: scripts/build.sh
 
   lint:
-    runs-on: macos-26
-    timeout-minutes: 10
+    # SwiftLint only parses Swift source and doesn't need AppKit or Xcode, so this job runs on
+    # ubuntu-latest with SwiftLint's statically linked Linux binary instead of competing for the
+    # often-queued macOS runners. The only cost: SourceKit-only rules (e.g. statement_position)
+    # get skipped with a warning, since that binary has no SourceKit.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install SwiftLint
-        run: brew install swiftlint
+        run: |
+          curl -fsSL -o swiftlint.zip https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip
+          unzip -q swiftlint.zip swiftlint-static
       - name: Run SwiftLint
-        run: swiftlint lint --strict
+        run: ./swiftlint-static lint --strict
 
   codeql:
     runs-on: macos-26
