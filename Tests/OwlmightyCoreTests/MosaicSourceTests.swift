@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @Suite struct MosaicSourceTests {
     @Test func fineDetailIsAveragedIntoUniformBlocks() {

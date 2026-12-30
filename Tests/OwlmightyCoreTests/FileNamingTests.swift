@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @Suite struct FileNamingTests {
     @Test func fileNameContainsTheLocalDateAndTime() {
@@ -10,8 +10,8 @@ import Testing
         let utc = FileNaming.screenshotFileName(for: date, timeZone: TimeZone(identifier: "UTC")!)
         let tokyo = FileNaming.screenshotFileName(for: date, timeZone: TimeZone(identifier: "Asia/Tokyo")!)
 
-        #expect(utc == "KiriToru 2025-12-16 at 00.34.56.png")
-        #expect(tokyo == "KiriToru 2025-12-16 at 09.34.56.png")
+        #expect(utc == "Owlmighty 2025-12-16 at 00.34.56.png")
+        #expect(tokyo == "Owlmighty 2025-12-16 at 09.34.56.png")
     }
 
     @Test func fileNameHasNoCharactersThatAreInvalidInPaths() {

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @Suite struct EditorLayoutTests {
     private let visible = CGSize(width: 1600, height: 1000)

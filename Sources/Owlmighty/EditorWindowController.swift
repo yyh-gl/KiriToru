@@ -1,5 +1,5 @@
 import AppKit
-import KiriToruCore
+import OwlmightyCore
 import SwiftUI
 import UniformTypeIdentifiers
 

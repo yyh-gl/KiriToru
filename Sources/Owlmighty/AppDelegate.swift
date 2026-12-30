@@ -1,6 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
-import KiriToruCore
+import OwlmightyCore
 import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -40,10 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let bundledImage = Bundle.main.image(forResource: "MenuBarIcon") {
             // The bundled icon is pre-rendered in white ink, so it should not be re-tinted as a template.
             bundledImage.isTemplate = false
-            bundledImage.accessibilityDescription = "KiriToru"
+            bundledImage.accessibilityDescription = "Owlmighty"
             item.button?.image = bundledImage
         } else {
-            let fallbackImage = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "KiriToru")
+            let fallbackImage = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Owlmighty")
             fallbackImage?.isTemplate = true
             item.button?.image = fallbackImage
         }
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(menuItem("画像を開く…", symbol: "photo", #selector(openImageFromPanel)))
         menu.addItem(.separator())
         let quit = NSMenuItem(
-            title: "KiriToruを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            title: "Owlmightyを終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         menu.addItem(quit)
         item.menu = menu
@@ -122,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if case CaptureError.permissionDenied = error {
             let alert = NSAlert()
             alert.messageText = "画面収録の許可が必要です"
-            alert.informativeText = "システム設定 > プライバシーとセキュリティ > 画面収録 で KiriToru を許可し、KiriToru を再起動してください。"
+            alert.informativeText = "システム設定 > プライバシーとセキュリティ > 画面収録 で Owlmighty を許可し、Owlmighty を再起動してください。"
             alert.addButton(withTitle: "システム設定を開く")
             alert.addButton(withTitle: "閉じる")
             NSApp.activate(ignoringOtherApps: true)

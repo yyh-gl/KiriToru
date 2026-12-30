@@ -1,5 +1,5 @@
 import AppKit
-import KiriToruCore
+import OwlmightyCore
 
 /// Shows an image with its annotations and turns mouse and key input into `EditorModel` edits.
 /// The view is flipped, so view coordinates and image coordinates share a top-left origin.

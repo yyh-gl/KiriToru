@@ -20,9 +20,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Test KiriToruCore
+      - name: Test OwlmightyCore
         run: scripts/test.sh
-      - name: Build KiriToru.app
+      - name: Build Owlmighty.app
         run: scripts/build.sh
 
   lint:

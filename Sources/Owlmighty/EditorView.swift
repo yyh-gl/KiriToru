@@ -1,4 +1,4 @@
-import KiriToruCore
+import OwlmightyCore
 import SwiftUI
 
 struct EditorActions {

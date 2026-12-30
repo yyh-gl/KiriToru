@@ -1,6 +1,6 @@
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @Suite struct ThicknessTests {
     @Test func eachThicknessDrawsAWiderLineThanTheOneBefore() {

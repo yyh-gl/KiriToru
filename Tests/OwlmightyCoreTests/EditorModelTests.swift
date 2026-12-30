@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @MainActor @Suite struct EditorModelTests {
     private let origin = CGPoint(x: 10, y: 20)

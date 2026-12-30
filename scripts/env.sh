@@ -34,7 +34,7 @@ build_core() {
   if [[ "$mode" == "release" ]]; then
     flags=(-O)
   fi
-  "${SWIFTC[@]}" "${flags[@]}" -parse-as-library -module-name KiriToruCore \
-    -emit-library -static -emit-module -emit-module-path "$out/KiriToruCore.swiftmodule" \
-    -o "$out/libKiriToruCore.a" "$ROOT"/Sources/KiriToruCore/*.swift
+  "${SWIFTC[@]}" "${flags[@]}" -parse-as-library -module-name OwlmightyCore \
+    -emit-library -static -emit-module -emit-module-path "$out/OwlmightyCore.swiftmodule" \
+    -o "$out/libOwlmightyCore.a" "$ROOT"/Sources/OwlmightyCore/*.swift
 }

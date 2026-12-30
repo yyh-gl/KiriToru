@@ -1,4 +1,4 @@
-# KiriToru
+# Owlmighty
 
 CleanShot X風のmacOS専用スクリーンショットアプリ（メニューバー常駐）。
 
@@ -16,15 +16,15 @@ CleanShot X風のmacOS専用スクリーンショットアプリ（メニュー�
 macOS 14以上が必要。SwiftPMはClaude Codeのsandbox内で動かないため、`swiftc`を直接呼ぶスクリプトを用意している。
 
 ```
-scripts/test.sh    # Core（KiriToruCore）のテスト
-scripts/build.sh   # build/KiriToru.app を作る
+scripts/test.sh    # Core（OwlmightyCore）のテスト
+scripts/build.sh   # build/Owlmighty.app を作る
 ```
 
 sandbox外では`swift build`・`swift test`も使える（`Package.swift`）。
 
 ## 画面収録の許可
 
-初回の撮影時に、システム設定 > プライバシーとセキュリティ > 画面収録 でKiriToruを許可し、KiriToruを再起動する。
+初回の撮影時に、システム設定 > プライバシーとセキュリティ > 画面収録 でOwlmightyを許可し、Owlmightyを再起動する。
 
 既定ではアドホック署名のため、**再ビルドするたびに許可が外れる**（バイナリごとに許可が結び付くため）。再ビルドを繰り返すなら、永続的なコード署名証明書で署名する。
 
@@ -33,7 +33,7 @@ sandbox外では`swift build`・`swift test`も使える（`Package.swift`）。
 1. 「キーチェーンアクセス」アプリを開く（Spotlightで「キーチェーンアクセス」と検索するか、Finderの アプリケーション > ユーティリティ から起動）
 2. メニューバーで キーチェーンアクセス > 証明書アシスタント > 証明書を作成… を選ぶ
 3. ダイアログで以下を設定する
-   - 名前: `KiriToru`（他の名前でもよいが、下の`KIRITORU_SIGN_IDENTITY`と一致させる）
+   - 名前: `Owlmighty`（他の名前でもよいが、下の`OWLMIGHTY_SIGN_IDENTITY`と一致させる）
    - 本人確認の種類: 「自己署名のルート証明書」
    - 証明書の種類: 「コード署名」（デフォルトの「SSL」などのままにしない）
 4. 「続ける」を押す。鍵の長さや有効期限などの詳細設定は変更不要で、デフォルトのまま「作成」まで進めてよい
@@ -45,19 +45,19 @@ sandbox外では`swift build`・`swift test`も使える（`Package.swift`）。
    security find-identity -v -p codesigning
    ```
 
-   一覧に`KiriToru`が表示されれば準備完了
+   一覧に`Owlmighty`が表示されれば準備完了
 
-   **表示されない場合**: 自己署名のルート証明書は既定では信頼されておらず、`find-identity`の対象から外れる。キーチェーンアクセスで「ログイン」キーチェーンの証明書一覧から`KiriToru`をダブルクリックし、「信頼」の項目を開いて「この証明書を使用するとき:」を「常に信頼」に変更する。ウィンドウを閉じるとログインパスワードを求められるので入力して「変更を許可」を選び、`security find-identity -v -p codesigning`を再実行して確認する
+   **表示されない場合**: 自己署名のルート証明書は既定では信頼されておらず、`find-identity`の対象から外れる。キーチェーンアクセスで「ログイン」キーチェーンの証明書一覧から`Owlmighty`をダブルクリックし、「信頼」の項目を開いて「この証明書を使用するとき:」を「常に信頼」に変更する。ウィンドウを閉じるとログインパスワードを求められるので入力して「変更を許可」を選び、`security find-identity -v -p codesigning`を再実行して確認する
 
 ### 証明書を使ってビルドする
 
 ```
-KIRITORU_SIGN_IDENTITY="KiriToru" scripts/build.sh
+OWLMIGHTY_SIGN_IDENTITY="Owlmighty" scripts/build.sh
 ```
 
-証明書を切り替えた直後は署名（バイナリの識別）が変わるため、画面収録の許可が一度外れる。システム設定 > プライバシーとセキュリティ > 画面収録 で再度許可し、KiriToruを再起動する。以降は同じ証明書で署名し続ける限り、再ビルドしても許可は外れない。
+証明書を切り替えた直後は署名（バイナリの識別）が変わるため、画面収録の許可が一度外れる。システム設定 > プライバシーとセキュリティ > 画面収録 で再度許可し、Owlmightyを再起動する。以降は同じ証明書で署名し続ける限り、再ビルドしても許可は外れない。
 
 ## 構成
 
-- `Sources/KiriToruCore` — 座標変換・注釈モデル・編集状態（Undo/Redo・選んでいるツールや色・入力中の文字）・レイアウト計算・描画・画像入出力。AppKitにもSwiftUIにも依存せず、`Tests/KiriToruCoreTests`でテストしている
-- `Sources/KiriToru` — メニューバー・ホットキー・ScreenCaptureKitでの撮影・範囲選択オーバーレイ・エディタ（SwiftUIのパレットと、AppKitのキャンバス）
+- `Sources/OwlmightyCore` — 座標変換・注釈モデル・編集状態（Undo/Redo・選んでいるツールや色・入力中の文字）・レイアウト計算・描画・画像入出力。AppKitにもSwiftUIにも依存せず、`Tests/OwlmightyCoreTests`でテストしている
+- `Sources/Owlmighty` — メニューバー・ホットキー・ScreenCaptureKitでの撮影・範囲選択オーバーレイ・エディタ（SwiftUIのパレットと、AppKitのキャンバス）

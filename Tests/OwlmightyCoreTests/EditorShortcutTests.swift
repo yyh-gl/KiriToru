@@ -1,6 +1,6 @@
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @Suite struct EditorShortcutTests {
     typealias Case = (String, EditorShortcut.Modifiers, EditorShortcut)

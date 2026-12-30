@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import KiriToruCore
+@testable import OwlmightyCore
 
 @Suite struct ImageScalingTests {
     private let red = Pixel(red: 1, green: 0, blue: 0, alpha: 1)
